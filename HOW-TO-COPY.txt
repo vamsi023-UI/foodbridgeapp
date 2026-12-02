@@ -1,0 +1,88 @@
+FOODBRIDGE — VINTAGE EDITION
+COPY & PASTE INSTRUCTIONS
+=========================
+
+WHAT IS IN THIS FOLDER
+----------------------
+index.html        Ready-to-run page
+style.css         Ready-to-run vintage stylesheet
+script.js         Ready-to-run JavaScript
+
+index.html.txt    Same code as index.html, in a text file for copying
+style.css.txt     Same code as style.css, in a text file for copying
+script.js.txt     Same code as script.js, in a text file for copying
+
+The .txt files are for copy/paste. The files without .txt are the ones
+the browser actually uses.
+
+HOW TO UPDATE YOUR VS CODE PROJECT
+----------------------------------
+1. Open your FoodBridge folder in VS Code.
+2. Open index.html.txt from this folder.
+3. Select all (Ctrl+A), copy (Ctrl+C).
+4. In VS Code, open your index.html, select all (Ctrl+A), paste (Ctrl+V),
+   then save (Ctrl+S).
+5. Repeat the same steps for style.css.txt -> style.css and
+   script.js.txt -> script.js.
+6. Keep all three files in the same folder.
+
+The filenames in VS Code must be exactly:
+index.html
+style.css
+script.js
+Do not add .txt to the VS Code filenames.
+
+HOW TO RUN
+----------
+- Quick look: double-click index.html.
+- Recommended: install the "Live Server" extension in VS Code, then
+  right-click index.html and choose "Open with Live Server".
+- Allow location permission to test Find Nearby Food.
+
+IF OLD DATA APPEARS
+-------------------
+Open DevTools (F12) > Console and run:
+
+localStorage.clear();
+location.reload();
+
+That restores the 12 sample donations, 6 NGOs, 6 volunteers and 5 requests.
+It also returns the interface language to English.
+
+If you only want to reset the language, choose English from the globe
+selector in the top bar, or remove the foodbridge_lang_v1 key.
+
+LATEST UPDATE — LANGUAGES, STAMPS, IMPACT & CERTIFICATE
+-------------------------------------------------------
+- Language selector in the top bar: English, Telugu, Kannada, Tamil, Hindi.
+- The chosen language is remembered in localStorage.
+- Rubber-stamp style Available / Reserved / Collected badges on donation cards.
+- Rescue ledger on the dashboard: meals shared, kg rescued,
+  kg CO2e avoided and pickups completed.
+- Certificate of Rescue for every collected donation, with a print button
+  that prints only the certificate on an A4 landscape page.
+- Profile and welcome text now use the name Sharon Rose (initials SR).
+
+WHAT CHANGED IN THE VINTAGE EDITION
+-----------------------------------
+- Aged-paper background with faint tea stains and paper grain.
+- New dashboard masthead: "Good food, given a second setting."
+- Circular "EST. 2026 / COMMUNITY PANTRY" vintage stamp.
+- Letterpress-style uppercase serif buttons and labels.
+- Squared vintage corners on panels, cards, forms and tags.
+- Double-rule frames, fleurons (❦ ❧) and ornamental dividers.
+- Sidebar styled as an old menu card with a fine inner frame.
+- Sepia-toned food artwork and mounted-print card frames.
+- Gold focus states, double rules and a vintage footer.
+
+Everything still works: donations, editing, deletion, filters, GPS,
+NGO requests, volunteer management and donation tracking. The new
+language, stamp, impact and certificate features are included too.
+
+ORIGINAL PROJECT FOLDER
+-----------------------
+C:\Users\vamsi\OneDrive\FoodBridge
+
+COPY OF THIS FOLDER
+-------------------
+C:\Users\vamsi\Downloads\FoodBridge-Vintage

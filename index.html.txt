@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f4ecdc" />
+  <meta name="description" content="FoodBridge — a VTU community project connecting food donors, NGOs and volunteers to reduce food waste." />
+  <title>Dashboard · FoodBridge</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%233e3627'/%3E%3Cpath d='M16 24c0-5 3-10 8-12-1 7-4 10-8 12Zm0 0c0-4-3-8-7-10 1 6 3 9 7 10Z' fill='%23cdb88a'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="sidebar-overlay" id="sidebar-overlay" hidden></div>
+  <div class="app-shell">
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="sidebar-brand-row">
+        <button class="brand" data-view="dashboard" aria-label="FoodBridge home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+              <path d="M16 25c0-6 3.4-11.2 9-13.6C24.2 19 20.6 23.2 16 25Z" fill="currentColor"/>
+              <path d="M16 25C16 19.8 12.8 15 7.4 12.5 8 19 11.7 22.7 16 25Z" fill="currentColor" opacity=".72"/>
+              <path d="M16 26v-8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".5"/>
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <strong>FoodBridge</strong>
+            <small>Surplus to sustenance</small>
+          </span>
+        </button>
+        <button class="icon-btn sidebar-close" id="sidebar-close" aria-label="Close navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="sidebar-note">
+        <span class="eyebrow light">Community pantry</span>
+        <p>Good food deserves<br><em>a second table.</em></p>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="nav-heading">Menu</span>
+        <button class="nav-item active" data-view="dashboard" aria-current="page">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="8" rx="1.4"/><rect x="14" y="3" width="7" height="5" rx="1.4"/><rect x="14" y="12" width="7" height="9" rx="1.4"/><rect x="3" y="15" width="7" height="6" rx="1.4"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="donations">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 10h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V10Z"/><path d="M3 6.5 5.2 3h13.6L21 6.5V10H3V6.5Z"/><path d="M9 14h6"/></svg>
+          <span>Food Donations</span>
+          <span class="nav-count" id="nav-available-count">0</span>
+        </button>
+        <button class="nav-item" data-view="donate">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+          <span>Donate Food</span>
+        </button>
+        <button class="nav-item" data-view="nearby">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s-7-5.8-7-11a7 7 0 1 1 14 0c0 5.2-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          <span>Find Nearby Food</span>
+        </button>
+        <button class="nav-item" data-view="ngos">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M17 8v6M20 11h-6"/></svg>
+          <span>NGO Connections</span>
+        </button>
+        <button class="nav-item" data-view="volunteers">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+          <span>Volunteer Management</span>
+        </button>
+        <button class="nav-item" data-view="tracking">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-7"/></svg>
+          <span>Donation Tracking</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="impact-chip">
+          <span class="impact-dot" aria-hidden="true"></span>
+          <div>
+            <span>This season</span>
+            <strong id="sidebar-impact">0 pickups completed</strong>
+          </div>
+        </div>
+        <p class="sidebar-badge">VTU Community Project<br><span>Food Waste &amp; Donation Platform</span></p>
+      </div>
+    </aside>
+
+    <!-- ============ WORKSPACE ============ -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-main">
+          <button class="icon-btn menu-toggle" id="menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sidebar">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h11"/></svg>
+          </button>
+          <div class="page-heading">
+            <h1 id="page-title">Dashboard</h1>
+            <p id="page-welcome">Welcome back, Sharon — a little surplus can do a lot of good.</p>
+          </div>
+        </div>
+        <div class="topbar-tools">
+          <label class="lang-switch" for="language-select" title="Change language">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9"/></svg>
+            <select id="language-select" aria-label="Language">
+              <option value="en">English</option>
+              <option value="te">తెలుగు</option>
+              <option value="kn">ಕನ್ನಡ</option>
+              <option value="ta">தமிழ்</option>
+              <option value="hi">हिंदी</option>
+            </select>
+          </label>
+          <label class="top-search" for="global-search">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="global-search" type="search" placeholder="Search food, donors, pickup spots…" autocomplete="off" />
+            <kbd>/</kbd>
+          </label>
+          <div class="notif-wrap">
+            <button class="icon-btn notif-btn" id="notif-btn" aria-label="Open notifications" aria-expanded="false" aria-controls="notif-panel">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>
+              <span class="notif-badge" id="notif-badge" hidden>0</span>
+            </button>
+            <div class="notif-panel" id="notif-panel" hidden>
+              <div class="notif-head">
+                <div>
+                  <span class="eyebrow">Updates</span>
+                  <h3>Notifications</h3>
+                </div>
+                <button class="text-btn" id="notif-clear" type="button">Clear all</button>
+              </div>
+              <div id="notif-list" class="notif-list"></div>
+              <p class="notif-foot">A local prototype · nothing leaves this browser.</p>
+            </div>
+          </div>
+          <button class="profile-chip" id="profile-chip" type="button" title="Signed in as Sharon Rose">
+            <span class="avatar">SR</span>
+            <span class="profile-copy">
+              <strong>Sharon Rose</strong>
+              <small>Community steward</small>
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- ============ DASHBOARD ============ -->
+        <section class="view-section active" id="view-dashboard" data-view-section="dashboard">
+          <div class="ledger-masthead">
+            <div class="ledger-masthead-copy">
+              <span class="eyebrow">The community food ledger · Vol. I</span>
+              <h2>Good food, given a second setting.</h2>
+              <p>A quiet record of surplus rescued, tables set and neighbours looked after. Browse the larder, send a request, or lend a hand with a pickup.</p>
+              <p class="issue-line">Bengaluru community edition · Issue No. 01</p>
+            </div>
+            <div class="vintage-stamp" aria-hidden="true">
+              <span>FoodBridge</span>
+              <strong>Est.<br>2026</strong>
+              <span>Community Pantry</span>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <article class="stat-card">
+              <div class="stat-top">
+                <span class="stat-label">Total Food Donations</span>
+                <span class="stat-icon tone-sage">
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 10h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V10Z"/><path d="M3 6.5 5.2 3h13.6L21 6.5V10H3V6.5Z"/><path d="M9 14h6"/></svg>
+                </span>
+              </div>
+              <strong class="stat-value" id="stat-total">0</strong>
+              <p class="stat-meta" id="stat-total-meta">Across every category</p>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top">
+                <span class="stat-label">Available Food</span>
+                <span class="stat-icon tone-gold">
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s-7-5.8-7-11a7 7 0 1 1 14 0c0 5.2-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                </span>
+              </div>
+              <strong class="stat-value" id="stat-available">0</strong>
+              <p class="stat-meta" id="stat-available-meta">Ready to be shared</p>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top">
+                <span class="stat-label">Completed Donations</span>
+                <span class="stat-icon tone-olive">
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg>
+                </span>
+              </div>
+              <strong class="stat-value" id="stat-completed">0</strong>
+              <p class="stat-meta" id="stat-completed-meta">Meals that found a home</p>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top">
+                <span class="stat-label">Active Volunteers</span>
+                <span class="stat-icon tone-coffee">
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M17 8v6M20 11h-6"/></svg>
+                </span>
+              </div>
+              <strong class="stat-value" id="stat-volunteers">0</strong>
+              <p class="stat-meta" id="stat-volunteers-meta">Hands ready to help</p>
+            </article>
+          </div>
+
+          <section class="panel impact-panel" aria-labelledby="impact-heading">
+            <div class="impact-intro">
+              <span class="eyebrow">Measured in meals, not waste</span>
+              <h2 id="impact-heading">The rescue ledger</h2>
+              <p>Approximate impact from every collected donation in this browser.</p>
+            </div>
+            <div class="impact-grid">
+              <div class="impact-metric">
+                <strong id="impact-meals">0</strong>
+                <span>meals shared</span>
+                <small>estimated servings</small>
+              </div>
+              <div class="impact-metric">
+                <strong id="impact-weight">0</strong>
+                <span>kg rescued</span>
+                <small>good food kept in use</small>
+              </div>
+              <div class="impact-metric">
+                <strong id="impact-co2">0</strong>
+                <span>kg CO₂e avoided</span>
+                <small>approximate climate benefit</small>
+              </div>
+              <div class="impact-metric">
+                <strong id="impact-pickups">0</strong>
+                <span>pickups completed</span>
+                <small>thanks to the crew</small>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel dashboard-recent" aria-labelledby="recent-heading">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">The larder, lately</span>
+                <h2 id="recent-heading">Recent Food Donations</h2>
+                <p>Fresh listings from kitchens and markets around the city.</p>
+              </div>
+              <button class="link-btn" data-view="donations">View all &rarr;</button>
+            </div>
+            <div class="donation-grid" id="recent-donations"></div>
+            <div class="empty-inline" id="recent-empty" hidden>
+              <span aria-hidden="true">🍽️</span>
+              <p>No donations yet — the first shared meal starts here.</p>
+              <button class="btn btn-primary btn-sm" data-view="donate">Donate food</button>
+            </div>
+          </section>
+
+          <section class="panel quick-panel" aria-labelledby="quick-heading">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">Make a difference</span>
+                <h2 id="quick-heading">Quick Actions</h2>
+                <p>A few small steps toward a table with one more seat.</p>
+              </div>
+            </div>
+            <div class="quick-grid">
+              <button class="quick-action" data-view="donate">
+                <span class="quick-icon tone-sage">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+                </span>
+                <span><strong>Donate Food</strong><small>List surplus in a few minutes</small></span>
+                <svg class="quick-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+              <button class="quick-action" data-view="nearby">
+                <span class="quick-icon tone-gold">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s-7-5.8-7-11a7 7 0 1 1 14 0c0 5.2-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                </span>
+                <span><strong>Find Nearby Food</strong><small>Discover meals just around you</small></span>
+                <svg class="quick-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+              <button class="quick-action" data-view="volunteers">
+                <span class="quick-icon tone-olive">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+                </span>
+                <span><strong>Register as Volunteer</strong><small>Carry a meal to someone's day</small></span>
+                <svg class="quick-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+              <button class="quick-action" data-view="tracking">
+                <span class="quick-icon tone-coffee">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-7"/></svg>
+                </span>
+                <span><strong>Track Donations</strong><small>Follow every pickup to its table</small></span>
+                <svg class="quick-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+            </div>
+          </section>
+        </section>
+
+        <!-- ============ FOOD DONATIONS ============ -->
+        <section class="view-section" id="view-donations" data-view-section="donations">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">The community larder</span>
+              <h2>A catalogue of good food.</h2>
+              <p>Every listing is a small promise that nothing good goes to waste.</p>
+            </div>
+            <button class="btn btn-primary" data-view="donate">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+              List a donation
+            </button>
+          </div>
+
+          <div class="panel filter-panel">
+            <div class="filter-row">
+              <label class="search-field" for="donation-search">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input id="donation-search" type="search" placeholder="Search food, donor, pickup location…" autocomplete="off" />
+              </label>
+              <select id="category-filter" class="select-input" aria-label="Filter by food category">
+                <option value="all">All categories</option>
+                <option value="Cooked Meals">Cooked Meals</option>
+                <option value="Fruits">Fruits</option>
+                <option value="Vegetables">Vegetables</option>
+                <option value="Bakery Items">Bakery Items</option>
+                <option value="Packaged Food">Packaged Food</option>
+                <option value="Dairy Products">Dairy Products</option>
+                <option value="Other">Other</option>
+              </select>
+              <select id="status-filter" class="select-input" aria-label="Filter by availability status">
+                <option value="all">All statuses</option>
+                <option value="Available">Available</option>
+                <option value="Reserved">Reserved</option>
+                <option value="Collected">Collected</option>
+              </select>
+              <button class="btn btn-outline btn-sm" id="clear-filters" type="button">Clear filters</button>
+            </div>
+            <div class="results-row">
+              <span id="donation-results-meta">Showing all donations</span>
+              <span class="live-dot"><i></i> Updated live</span>
+            </div>
+          </div>
+
+          <div class="donation-grid" id="donations-grid"></div>
+          <div class="empty-state" id="donations-empty" hidden>
+            <span class="empty-mark" aria-hidden="true">☾</span>
+            <h3>No donations found</h3>
+            <p>Try a different search or clear the filters. There is always room at this table.</p>
+            <button class="btn btn-outline btn-sm" id="empty-clear-filters" type="button">Clear filters</button>
+          </div>
+        </section>
+
+        <!-- ============ DONATE FORM ============ -->
+        <section class="view-section" id="view-donate" data-view-section="donate">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">Set another place</span>
+              <h2>Share a little, nourish a lot.</h2>
+              <p>Tell us about the food, and we will help it find the right table.</p>
+            </div>
+            <button class="link-btn" id="cancel-edit-top" type="button" hidden>&larr; Back to catalogue</button>
+          </div>
+
+          <div class="form-layout">
+            <div class="panel form-panel">
+              <div class="panel-head form-panel-head">
+                <div>
+                  <span class="eyebrow">New donation</span>
+                  <h2 id="donation-form-title">Tell us about the food</h2>
+                  <p id="donation-form-subtitle">Fields marked with an asterisk are required.</p>
+                </div>
+                <span class="preview-pill" id="donation-id-preview">ID on save</span>
+              </div>
+
+              <div class="form-success" id="form-success" role="status" hidden>
+                <span class="success-check" aria-hidden="true">✓</span>
+                <div>
+                  <strong id="form-success-title">Donation saved.</strong>
+                  <p id="form-success-text">Your listing is now live in the catalogue.</p>
+                </div>
+                <button class="icon-btn" id="close-form-success" type="button" aria-label="Dismiss message">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <form id="donation-form" class="donation-form" novalidate>
+                <div class="form-grid">
+                  <div class="form-group span-3">
+                    <label for="food-name">Food Name <span class="required-mark">*</span></label>
+                    <input id="food-name" type="text" maxlength="70" placeholder="e.g. Vegetable pulao &amp; raita" autocomplete="off" />
+                    <span class="field-error"></span>
+                  </div>
+                  <div class="form-group span-3">
+                    <label for="donor-name">Donor Name <span class="required-mark">*</span></label>
+                    <input id="donor-name" type="text" maxlength="60" placeholder="e.g. Ananya Rao" autocomplete="name" />
+                    <span class="field-error"></span>
+                  </div>
+                  <div class="form-group span-3">
+                    <label for="food-category">Food Category <span class="required-mark">*</span></label>
+                    <select id="food-category">
+                      <option value="">Select a category</option>
+                      <option value="Cooked Meals">Cooked Meals</option>
+                      <option value="Fruits">Fruits</option>
+                      <option value="Vegetables">Vegetables</option>
+                      <option value="Bakery Items">Bakery Items</option>
+                      <option value="Packaged Food">Packaged Food</option>
+                      <option value="Dairy Products">Dairy Products</option>
+                      <option value="Other">Other</option>
+                    </select>
+                    <span class="field-error"></span>
+                  </div>
+                  <div class="form-group span-3">
+                    <label for="food-quantity">Quantity &amp; Unit <span class="required-mark">*</span></label>
+                    <div class="split-field">
+                      <input id="food-quantity" type="number" min="1" step="1" placeholder="25" inputmode="numeric" />
+                      <select id="food-unit" aria-label="Quantity unit">
+                        <option value="Servings">Servings</option>
+                        <option value="kg">kg</option>
+                        <option value="Packs">Packs</option>
+                        <option value="Litres">Litres</option>
+                        <option value="Boxes">Boxes</option>
+                        <option value="Dozens">Dozens</option>
+                      </select>
+                    </div>
+                    <span class="field-error"></span>
+                  </div>
+                  <div class="form-group span-2">
+                    <label for="prep-date">Preparation Date <span class="required-mark">*</span></label>
+                    <input id="prep-date" type="date" />
+                    <span class="field-error"></span>
+                  </div>
+                  <div class="form-group span-2">
+                    <label for="prep-time">Preparation Time <span class="required-mark">*</span></label>
+                    <input id="prep-time" type="time" />
+                    <span class="field-error"></span>
+                  </div>
+                  <div class="form-group span-2">
+                    <label for="expiry-time">Expiry Time <span class="required-mark">*</span></label>
+                    <input id="expiry-time" type="time" />
+                    <span class="field-error"></span>
+                  </div>
+                  <div class="form-group span-4">
+                    <label for="pickup-location">Pickup Location <span class="required-mark">*</span></label>
+                    <input id="pickup-location" type="text" maxlength="110" list="pickup-areas" placeholder="Building, street and area" autocomplete="off" />
+                    <datalist id="pickup-areas">
+                      <option value="Indiranagar"></option><option value="Koramangala"></option>
+                      <option value="Malleshwaram"></option><option value="Jayanagar"></option>
+                      <option value="Jayamahal"></option><option value="Whitefield"></option>
+                      <option value="HSR Layout"></option><option value="BTM Layout"></option>
+                      <option value="Yeshwanthpur"></option><option value="Electronic City"></option>
+                      <option value="Hebbal"></option><option value="Yelahanka"></option>
+                      <option value="Shivajinagar"></option><option value="Rajajinagar"></option>
+                    </datalist>
+                    <span class="field-error"></span>
+                  </div>
+                  <div class="form-group span-2">
+                    <label for="contact-number">Contact Number <span class="required-mark">*</span></label>
+                    <input id="contact-number" type="tel" maxlength="15" placeholder="10-digit mobile number" inputmode="tel" />
+                    <span class="field-error"></span>
+                  </div>
+                  <div class="form-group span-6">
+                    <label for="food-description">Short Description <span class="optional-mark">(optional)</span></label>
+                    <textarea id="food-description" rows="3" maxlength="240" placeholder="Ingredients, allergens, storage notes, packaging…"></textarea>
+                    <span class="field-error"></span>
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button class="btn btn-ghost" type="reset" id="clear-form-btn">Clear form</button>
+                  <button class="btn btn-outline" type="button" id="cancel-edit-btn" hidden>Cancel edit</button>
+                  <button class="btn btn-primary" type="submit" id="form-submit-btn">Submit donation</button>
+                </div>
+                <p class="form-footnote">By listing this food you confirm it is safe, covered and stored at the right temperature.</p>
+              </form>
+            </div>
+
+            <aside class="form-aside">
+              <div class="panel aside-card">
+                <span class="eyebrow">Food safety first</span>
+                <h3>Before you share</h3>
+                <ul class="check-list">
+                  <li><span>✓</span>Cooked food should be shared within four hours.</li>
+                  <li><span>✓</span>Keep it covered and at a safe temperature.</li>
+                  <li><span>✓</span>Mention ingredients and allergens.</li>
+                  <li><span>✓</span>Use clean, sealed containers.</li>
+                </ul>
+              </div>
+              <div class="panel aside-card">
+                <span class="eyebrow">How it works</span>
+                <h3>A simple little bridge</h3>
+                <ol class="step-list">
+                  <li><span>01</span><p><strong>List the surplus</strong><small>Add quantity, timing and pickup details.</small></p></li>
+                  <li><span>02</span><p><strong>An NGO requests it</strong><small>A nearby partner reserves the food.</small></p></li>
+                  <li><span>03</span><p><strong>A volunteer delivers</strong><small>The meal reaches a shared table.</small></p></li>
+                </ol>
+              </div>
+              <blockquote class="aside-quote">“To share food is to share hope.”<cite>— a FoodBridge note</cite></blockquote>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ============ NEARBY FOOD ============ -->
+        <section class="view-section" id="view-nearby" data-view-section="nearby">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">A little help from GPS</span>
+              <h2>A good meal, just around the corner.</h2>
+              <p>Find available donations near you, sorted by the shortest journey.</p>
+            </div>
+            <button class="btn btn-primary" id="locate-btn" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+              Use my location
+            </button>
+          </div>
+
+          <div class="nearby-layout">
+            <div class="panel map-panel">
+              <div class="map-head">
+                <div>
+                  <span class="eyebrow">On the map</span>
+                  <h3>Food around you</h3>
+                  <p class="location-line"><span class="location-dot"></span><span id="nearby-status">Showing from Bengaluru city centre</span></p>
+                </div>
+                <button class="text-btn" id="reset-location-btn" type="button" hidden>Use demo centre</button>
+              </div>
+              <div class="map-canvas" id="map-canvas">
+                <svg class="map-roads" viewBox="0 0 600 340" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M-30 260C90 220 150 280 280 235S470 155 640 185" fill="none" stroke="#cdbb98" stroke-width="16" opacity=".55"/>
+                  <path d="M-30 260C90 220 150 280 280 235S470 155 640 185" fill="none" stroke="#f7f0df" stroke-width="7" stroke-dasharray="1 10" stroke-linecap="round"/>
+                  <path d="M120-20C150 80 95 145 165 210S245 300 265 370" fill="none" stroke="#cdbb98" stroke-width="12" opacity=".45"/>
+                  <path d="M440-20C410 90 475 155 440 240S500 310 520 370" fill="none" stroke="#cdbb98" stroke-width="10" opacity=".4"/>
+                  <ellipse cx="485" cy="80" rx="70" ry="45" fill="#97a486" opacity=".22"/>
+                  <ellipse cx="95" cy="95" rx="52" ry="38" fill="#97a486" opacity=".16"/>
+                </svg>
+                <span class="map-place" style="left:16%;top:22%">Malleshwaram</span>
+                <span class="map-place" style="left:54%;top:38%">Cantonment</span>
+                <span class="map-place" style="left:70%;top:68%">Indiranagar</span>
+                <span class="map-compass" aria-hidden="true">N<span></span></span>
+                <div id="map-pins" class="map-pins"></div>
+                <div class="map-key"><span class="key-dot gold"></span>You <span class="key-dot sage"></span>Food</div>
+              </div>
+              <div class="map-controls">
+                <label>Within
+                  <select id="radius-filter" class="select-input">
+                    <option value="2">2 km</option>
+                    <option value="5">5 km</option>
+                    <option value="10" selected>10 km</option>
+                    <option value="25">25 km</option>
+                    <option value="50">50 km</option>
+                  </select>
+                </label>
+                <label>Craving
+                  <select id="nearby-category" class="select-input">
+                    <option value="all">Every category</option>
+                    <option value="Cooked Meals">Cooked Meals</option>
+                    <option value="Fruits">Fruits</option>
+                    <option value="Vegetables">Vegetables</option>
+                    <option value="Bakery Items">Bakery Items</option>
+                    <option value="Packaged Food">Packaged Food</option>
+                    <option value="Dairy Products">Dairy Products</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </label>
+                <span class="nearby-count" id="nearby-count">0 nearby</span>
+              </div>
+            </div>
+
+            <div class="panel nearby-panel">
+              <div class="panel-head">
+                <div>
+                  <span class="eyebrow">Closest first</span>
+                  <h2>Nearby pickups</h2>
+                </div>
+              </div>
+              <div class="nearby-list" id="nearby-list"></div>
+              <div class="empty-state compact" id="nearby-empty" hidden>
+                <span class="empty-mark" aria-hidden="true">◌</span>
+                <h3>Nothing in this circle yet</h3>
+                <p>Try a wider radius or another category — good food travels further than you think.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ NGO CONNECTIONS ============ -->
+        <section class="view-section" id="view-ngos" data-view-section="ngos">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">Partners in care</span>
+              <h2>Bridges built on kindness.</h2>
+              <p>Connect with local organisations that turn surplus into shared meals.</p>
+            </div>
+            <span class="section-meta" id="ngo-connected-meta">0 of 0 connected</span>
+          </div>
+
+          <div class="ngo-grid" id="ngo-grid"></div>
+
+          <section class="panel requests-panel" aria-labelledby="requests-heading">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">Food requests</span>
+                <h2 id="requests-heading">NGO request board</h2>
+                <p>Approve a request to reserve the donation, then mark it collected once it reaches the table.</p>
+              </div>
+              <span class="section-meta" id="request-count">0 requests</span>
+            </div>
+            <div class="request-list" id="request-list"></div>
+            <div class="empty-state compact" id="requests-empty" hidden>
+              <span class="empty-mark" aria-hidden="true">✉</span>
+              <h3>No requests yet</h3>
+              <p>When an NGO asks for a donation, it will appear here for approval.</p>
+            </div>
+          </section>
+        </section>
+
+        <!-- ============ VOLUNTEERS ============ -->
+        <section class="view-section" id="view-volunteers" data-view-section="volunteers">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">The hands behind every pickup</span>
+              <h2>A crew that carries kindness.</h2>
+              <p>Volunteers bridge the last mile between a kind kitchen and a grateful table.</p>
+            </div>
+          </div>
+
+          <div class="mini-stats">
+            <div class="mini-stat"><span>Active volunteers</span><strong id="volunteer-active-count">0</strong></div>
+            <div class="mini-stat"><span>Total crew</span><strong id="volunteer-total-count">0</strong></div>
+            <div class="mini-stat"><span>Pickups supported</span><strong id="volunteer-pickups">0</strong></div>
+          </div>
+
+          <div class="volunteer-layout">
+            <div class="panel volunteer-panel">
+              <div class="panel-head">
+                <div>
+                  <span class="eyebrow">Meet the crew</span>
+                  <h2>Volunteer management</h2>
+                  <p>Pause or reactivate a volunteer as their availability changes.</p>
+                </div>
+              </div>
+              <div class="volunteer-list" id="volunteer-list"></div>
+              <div class="empty-inline" id="volunteers-empty" hidden>
+                <span aria-hidden="true">🤍</span>
+                <p>No volunteers yet. Be the first to lend a hand.</p>
+              </div>
+            </div>
+
+            <aside class="panel volunteer-form-panel">
+              <span class="eyebrow">Join the crew</span>
+              <h2>Register as a volunteer</h2>
+              <p class="panel-lead">A few details, and we will find the right route for you.</p>
+              <form id="volunteer-form" novalidate>
+                <div class="form-group">
+                  <label for="vol-name">Full Name <span class="required-mark">*</span></label>
+                  <input id="vol-name" type="text" maxlength="50" placeholder="e.g. Meera Krishnan" autocomplete="name" />
+                  <span class="field-error"></span>
+                </div>
+                <div class="form-group">
+                  <label for="vol-phone">Contact Number <span class="required-mark">*</span></label>
+                  <input id="vol-phone" type="tel" maxlength="15" placeholder="10-digit mobile number" inputmode="tel" />
+                  <span class="field-error"></span>
+                </div>
+                <div class="form-group">
+                  <label for="vol-area">Neighbourhood <span class="required-mark">*</span></label>
+                  <select id="vol-area">
+                    <option value="">Select an area</option>
+                    <option>Indiranagar</option><option>Koramangala</option><option>Malleshwaram</option>
+                    <option>Jayanagar</option><option>HSR Layout</option><option>BTM Layout</option>
+                    <option>Whitefield</option><option>Hebbal</option><option>Yelahanka</option>
+                    <option>Shivajinagar</option><option>Rajajinagar</option><option>Central Bengaluru</option>
+                  </select>
+                  <span class="field-error"></span>
+                </div>
+                <div class="form-group">
+                  <label for="vol-role">How can you help? <span class="required-mark">*</span></label>
+                  <select id="vol-role">
+                    <option value="">Select a role</option>
+                    <option>Delivery rider</option><option>Van driver</option>
+                    <option>Sorting &amp; packing</option><option>Pickup coordinator</option>
+                  </select>
+                  <span class="field-error"></span>
+                </div>
+                <div class="form-group">
+                  <label for="vol-availability">Availability</label>
+                  <select id="vol-availability">
+                    <option>Weekdays</option><option>Weekends</option><option>Anytime</option><option>Evenings</option>
+                  </select>
+                </div>
+                <button class="btn btn-primary full-width" type="submit">Register as volunteer</button>
+              </form>
+              <div class="aside-note">
+                <span aria-hidden="true">✦</span>
+                <p>This is a local prototype. Volunteer details stay in your browser.</p>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ============ TRACKING ============ -->
+        <section class="view-section" id="view-tracking" data-view-section="tracking">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">From counter to community</span>
+              <h2>Every donation, accounted for.</h2>
+              <p>A quiet record of food rescued, reserved and received.</p>
+            </div>
+          </div>
+
+          <div class="tracking-overview">
+            <div class="tracking-metric tone-sage"><span>Available</span><strong id="track-available">0</strong><small>waiting for a request</small></div>
+            <div class="tracking-metric tone-gold"><span>Reserved</span><strong id="track-reserved">0</strong><small>on their way</small></div>
+            <div class="tracking-metric tone-olive"><span>Collected</span><strong id="track-collected">0</strong><small>meals shared</small></div>
+            <div class="tracking-meter-card">
+              <div class="meter-head"><span>Completion rate</span><strong id="track-rate">0%</strong></div>
+              <div class="meter-track"><span id="tracking-meter-fill"></span></div>
+              <p>of all listings have reached a shared table.</p>
+            </div>
+          </div>
+
+          <section class="panel tracking-panel">
+            <div class="panel-head wrap">
+              <div>
+                <span class="eyebrow">The ledger</span>
+                <h2>Donation records</h2>
+                <p id="tracking-count">Showing all donations</p>
+              </div>
+              <div class="segmented" id="tracking-filters" role="group" aria-label="Filter donation records">
+                <button type="button" class="active" data-status="all">All</button>
+                <button type="button" data-status="Available">Available</button>
+                <button type="button" data-status="Reserved">Reserved</button>
+                <button type="button" data-status="Collected">Collected</button>
+              </div>
+            </div>
+            <div class="tracking-list" id="tracking-list"></div>
+            <div class="empty-state compact" id="tracking-empty" hidden>
+              <span class="empty-mark" aria-hidden="true">❧</span>
+              <h3>No records in this view</h3>
+              <p>Choose another status to see the full story of the larder.</p>
+            </div>
+          </section>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <span>FoodBridge · a VTU Community Project</span>
+        <span>Every meal finds a home. Every kindness is remembered.</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ============ NGO REQUEST MODAL ============ -->
+  <div class="modal" id="request-modal" hidden aria-hidden="true">
+    <div class="modal-backdrop" data-close="request-modal"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="request-modal-title">
+      <button class="modal-close icon-btn" type="button" data-close="request-modal" aria-label="Close request form">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <span class="eyebrow">NGO food request</span>
+      <h2 id="request-modal-title">Reserve a donation</h2>
+      <p class="modal-lead">Ask for one of the available listings. The donation stays available until you approve the request on the request board.</p>
+      <form id="request-form" novalidate>
+        <div class="form-group">
+          <label for="request-ngo">Requesting NGO <span class="required-mark">*</span></label>
+          <select id="request-ngo">
+            <option value="">Select an NGO</option>
+          </select>
+          <span class="field-error"></span>
+        </div>
+        <div class="form-group">
+          <label for="request-donation">Available donation <span class="required-mark">*</span></label>
+          <select id="request-donation">
+            <option value="">Select a donation</option>
+          </select>
+          <span class="field-error"></span>
+        </div>
+        <div class="form-group">
+          <label for="request-note">Note for the donor <span class="optional-mark">(optional)</span></label>
+          <textarea id="request-note" rows="3" maxlength="180" placeholder="e.g. Can collect between 6 and 8 pm."></textarea>
+          <span class="field-error"></span>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-ghost" type="button" data-close="request-modal">Cancel</button>
+          <button class="btn btn-primary" type="submit">Submit request</button>
+        </div>
+      </form>
+      <p class="modal-note">Requests are stored locally and shown to the community steward for approval.</p>
+    </div>
+  </div>
+
+  <!-- ============ CONFIRMATION MODAL ============ -->
+  <div class="modal" id="confirm-modal" hidden aria-hidden="true">
+    <div class="modal-backdrop" data-close="confirm-modal"></div>
+    <div class="modal-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+      <span class="confirm-mark" aria-hidden="true">!</span>
+      <h2 id="confirm-title">Remove this donation?</h2>
+      <p id="confirm-message">This cannot be undone.</p>
+      <div class="form-actions">
+        <button class="btn btn-ghost" id="confirm-cancel" type="button">Keep it</button>
+        <button class="btn btn-danger" id="confirm-ok" type="button">Yes, remove</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CERTIFICATE OF RESCUE ============ -->
+  <div class="modal" id="certificate-modal" hidden aria-hidden="true">
+    <div class="modal-backdrop" data-close="certificate-modal"></div>
+    <div class="modal-card certificate-card" role="dialog" aria-modal="true" aria-labelledby="certificate-title">
+      <button class="modal-close icon-btn" type="button" data-close="certificate-modal" aria-label="Close certificate">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <div class="certificate-sheet" id="certificate-sheet">
+        <div class="certificate-frame">
+          <span class="certificate-eyebrow" id="cert-eyebrow">FoodBridge · Community Pantry</span>
+          <div class="certificate-seal" aria-hidden="true">
+            <span id="cert-seal-top">FoodBridge</span>
+            <strong id="cert-seal-mid">Est. 2026</strong>
+            <span id="cert-seal-bottom">Community Pantry</span>
+          </div>
+          <h2 id="certificate-title">Certificate of Rescue</h2>
+          <p class="certificate-lead" id="cert-lead">This certifies that</p>
+          <p class="certificate-recipient" id="cert-recipient">A community kitchen</p>
+          <p class="certificate-text" id="cert-text"></p>
+          <div class="certificate-details">
+            <div><span id="cert-donation-label">Donation</span><strong id="cert-donation">—</strong></div>
+            <div><span id="cert-date-label">Collected on</span><strong id="cert-date">—</strong></div>
+            <div><span id="cert-category-label">Category</span><strong id="cert-category">—</strong></div>
+            <div><span id="cert-steward-label">Steward</span><strong id="cert-steward">Sharon Rose</strong></div>
+          </div>
+          <div class="certificate-signatures">
+            <div class="certificate-sign">
+              <span class="sign-line" aria-hidden="true"></span>
+              <strong id="cert-signature">Sharon Rose</strong>
+              <small id="cert-signature-role">Community Steward</small>
+            </div>
+            <div class="certificate-sign certificate-serial">
+              <span class="sign-line" aria-hidden="true"></span>
+              <small id="cert-serial">CERT-2026-0000</small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="certificate-actions">
+        <button class="btn btn-ghost" type="button" data-close="certificate-modal">Close</button>
+        <button class="btn btn-primary" type="button" id="print-certificate">Print certificate</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" role="status" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
