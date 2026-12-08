@@ -1,19 +1,13 @@
 /* ============================================================
    FoodBridge · script.js
-   A frontend-only community food donation prototype.
-   Data is stored in localStorage — no backend, no frameworks.
+   A community food donation interface backed by the FoodBridge API.
+   Domain data lives in the Flask/MySQL backend; only the language
+   preference is kept in localStorage.
    ============================================================ */
 
 'use strict';
 
-/* ---------- Storage keys ---------- */
-const STORAGE = {
-  donations: 'foodbridge_donations_v1',
-  requests: 'foodbridge_requests_v1',
-  volunteers: 'foodbridge_volunteers_v1',
-  connections: 'foodbridge_connections_v1'
-};
-
+/* ---------- Language preference ---------- */
 const LANG_STORAGE_KEY = 'foodbridge_lang_v1';
 const LANG_ORDER = ['en', 'te', 'kn', 'ta', 'hi'];
 const LANGUAGES = {
@@ -23,9 +17,6 @@ const LANGUAGES = {
   ta: 'தமிழ்',
   hi: 'हिंदी'
 };
-const COMMUNITY_NAME = 'Sharon Rose';
-const COMMUNITY_FIRST_NAME = 'Sharon';
-
 /* ---------- Translation rows: [English, Telugu, Kannada, Tamil, Hindi] ---------- */
 const I18N_ROWS = {
   "brand_tagline": ["Surplus to sustenance", "మిగిలిన ఆహారం నుండి పోషణ", "ಹೆಚ್ಚುವರಿಯಿಂದ ಪೋಷಣೆಗೆ", "மிச்சமானது உணவாக", "अतिरिक्त भोजन से पोषण"],
@@ -46,16 +37,17 @@ const I18N_ROWS = {
   "notif_updates": ["Updates", "అప్‌డేట్‌లు", "ಅಪ್‌ಡೇಟ್‌ಗಳು", "புதுப்பிப்புகள்", "अपडेट"],
   "notifications": ["Notifications", "నోటిఫికేషన్‌లు", "ಅಧಿಸೂಚನೆಗಳು", "அறிவிப்புகள்", "सूचनाएँ"],
   "clear_all": ["Clear all", "అన్నీ తొలగించండి", "ಎಲ್ಲಾ ತೆರವು", "அனைத்தையும் அழி", "सभी हटाएँ"],
-  "notif_foot": ["A local prototype · nothing leaves this browser.", "స్థానిక ప్రోటోటైప్ · ఏదీ ఈ బ్రౌజర్ దాటదు.", "ಸ್ಥಳೀಯ ಪ್ರೋಟೋಟೈಪ್ · ಏನೂ ಈ ಬ್ರೌಸರ್‌ನಿಂದ ಹೊರ ಹೋಗುವುದಿಲ್ಲ.", "உள்ளூர் மாதிரி · எதுவும் இந்த உலாவியை விட்டு வெளியேறாது.", "एक स्थानीय प्रोटोटाइप · कुछ भी इस ब्राउज़र से बाहर नहीं जाता।"],
+  "notif_foot": ["Community updates · stored securely.", "సమాజ అప్‌డేట్లు · సురక్షితంగా నిల్వ చేయబడ్డాయి.", "ಸಮುದಾಯ ನವೀಕರಣಗಳು · ಸುರಕ್ಷಿತವಾಗಿ ಸಂಗ್ರಹಿಸಲಾಗಿದೆ.", "சமூகப் புதுப்பிப்புகள் · பாதுகாப்பாகச் சேமிக்கப்படுகின்றன.", "सामुदायिक अपडेट · सुरक्षित रूप से संग्रहीत।"],
   "profile_role": ["Community steward", "సామాజిక సంరక్షకుడు", "ಸಮುದಾಯ ಸೇವಕ", "சமூகப் பொறுப்பாளர்", "सामुदायिक संचालक"],
   "profile_title": ["Signed in as {name}", "{name}గా సైన్ ఇన్", "{name} ಎಂದು ಸೈನ್ ಇನ್ ಆಗಿದ್ದೀರಿ", "{name} ஆக உள்நுழைந்துள்ளீர்கள்", "{name} के रूप में साइन इन"],
-  "profile_toast": ["Signed in as a local community steward. This prototype does not use real accounts.", "స్థానిక సామాజిక సంరక్షకుడిగా సైన్ ఇన్. ఈ ప్రోటోటైప్ నిజమైన ఖాతాలు వాడదు.", "ಸ್ಥಳೀಯ ಸಮುದಾಯ ಸೇವಕರಾಗಿ ಸೈನ್ ಇನ್ ಆಗಿದ್ದೀರಿ. ಈ ಪ್ರೋಟೋಟೈಪ್ ನಿಜವಾದ ಖಾತೆಗಳನ್ನು ಬಳಸುವುದಿಲ್ಲ.", "உள்ளூர் சமூகப் பொறுப்பாளராக உள்நுழைந்துள்ளீர்கள். இந்த மாதிரி உண்மையான கணக்குகளைப் பயன்படுத்தாது.", "एक स्थानीय सामुदायिक संचालक के रूप में साइन इन। यह प्रोटोटाइप असली खातों का उपयोग नहीं करता।"],
+  "profile_toast": ["Your FoodBridge account keeps your work in sync.", "మీ FoodBridge ఖాతా మీ పనిని సమకాలీకరించి ఉంచుతుంది.", "ನಿಮ್ಮ FoodBridge ಖಾತೆ ನಿಮ್ಮ ಕೆಲಸವನ್ನು ಸಿಂಕ್ ಆಗಿಡುತ್ತದೆ.", "உங்கள் FoodBridge கணக்கு உங்கள் பணியை ஒத்திசைவாக வைத்திருக்கும்.", "आपका FoodBridge खाता आपके काम को समन्वित रखता है।"],
   "language": ["Language", "భాష", "ಭಾಷೆ", "மொழி", "भाषा"],
   "sidebar_vtu": ["VTU Community Project", "VTU సామాజిక ప్రాజెక్ట్", "VTU ಸಮುದಾಯ ಯೋಜನೆ", "VTU சமூகத் திட்டம்", "VTU सामुदायिक परियोजना"],
   "sidebar_platform": ["Food Waste & Donation Platform", "ఆహార వృథా & విరాళాల వేదిక", "ಆಹಾರ ಅಪವ್ಯಯ ಮತ್ತು ದಾನ ವೇದಿಕೆ", "உணவு வீணாக்கம் & நன்கொடை தளம்", "भोजन अपव्यय और दान मंच"],
   "closest_first": ["Closest first", "దగ్గరివి మొదట", "ಹತ್ತಿರದವು ಮೊದಲು", "அருகிலுள்ளவை முதலில்", "सबसे नज़दीक पहले"],
   "cancel": ["Cancel", "రద్దు చేయండి", "ರದ್ದುಮಾಡಿ", "ரத்துசெய்", "रद्द करें"],
   "welcome_dashboard": ["Welcome back, {name} — a little surplus can do a lot of good.", "తిరిగి స్వాగతం, {name} — కొంత మిగులు చాలా మంచి చేయగలదు.", "ಮತ್ತೆ ಸ್ವಾಗತ, {name} — ಸ್ವಲ್ಪ ಹೆಚ್ಚುವರಿಯೂ ಬಹಳ ಒಳ್ಳೆಯದನ್ನು ಮಾಡಬಲ್ಲದು.", "மீண்டும் வருக, {name} — சிறிது மிச்சமும் நிறைய நன்மை செய்யும்.", "वापसी पर स्वागत है, {name} — थोड़ा-सा बचा भोजन बहुत भला कर सकता है।"],
+  "welcome_dashboard_guest": ["Welcome to FoodBridge — a little surplus can do a lot of good.", "FoodBridgeకు స్వాగతం — కొంత మిగులు చాలా మంచి చేయగలదు.", "FoodBridgeಗೆ ಸ್ವಾಗತ — ಸ್ವಲ್ಪ ಹೆಚ್ಚುವರಿಯೂ ಬಹಳ ಒಳ್ಳೆಯದನ್ನು ಮಾಡಬಲ್ಲದು.", "FoodBridge-க்கு வருக — சிறிது மிச்சமும் நிறைய நன்மை செய்யும்.", "FoodBridge में स्वागत है — थोड़ा-सा बचा भोजन बहुत भला कर सकता है।"],
   "welcome_donations": ["A living catalogue of surplus food looking for a second home.", "రెండో ఇంటిని వెతుకుతున్న మిగులిన ఆహారపు జీవంత జాబితా.", "ಎರಡನೇ ಮನೆ ಹುಡುಕುತ್ತಿರುವ ಹೆಚ್ಚುವರಿ ಆಹಾರದ ಜೀವಂತ ಪಟ್ಟಿ.", "இன்னொரு இல்லத்தைத் தேடும் மிச்ச உணவின் உயிருள்ள பட்டியல்.", "बचे हुए भोजन की जीवंत सूची, जो दूसरा घर ढूँढ रहा है।"],
   "welcome_donate": ["Add a little care to the community larder.", "సామాజిక నిల్వకు కొంచెం శ్రద్ధ జోడించండి.", "ಸಮುದಾಯ ಉಗ್ರಾಣಕ್ಕೆ ಸ್ವಲ್ಪ ಕಾಳಜಿ ಸೇರಿಸಿ.", "சமூக உணவுக் கிடங்கில் சிறிது அக்கறையைச் சேர்.", "सामुदायिक भंडार में थोड़ी देखभाल जोड़ें।"],
   "welcome_nearby": ["A good meal may be closer than you think.", "మంచి భోజనం మీరనుకున్నదానికంటే దగ్గరగా ఉండవచ్చు.", "ನೀವು ಯೋಚಿಸುವುದಕ್ಕಿಂತ ಒಳ್ಳೆಯ ಊಟ ಹತ್ತಿರವೇ ಇರಬಹುದು.", "நல்ல உணவு நீங்கள் நினைப்பதை விட அருகிலிருக்கலாம்.", "अच्छा भोजन आपकी सोच से करीब हो सकता है।"],
@@ -94,7 +86,7 @@ const I18N_ROWS = {
   "quick_tracking_sub": ["Follow every pickup to its table", "ప్రతి పికప్‌ను దాని విందు వరకు అనుసరించండి", "ಪ್ರತಿ ಸಂಗ್ರಹಣೆಯನ್ನು ಅದರ ಮೇಜಿನವರೆಗೆ ಅನುಸರಿಸಿ", "ஒவ்வொரு சேகரிப்பையும் அதன் மேசை வரை பின்தொடருங்கள்", "हर पिकअप को उसकी मेज़ तक देखें"],
   "impact_eyebrow": ["Measured in meals, not waste", "వ్యర్థంలో కాదు, భోజనాల్లో లెక్క", "ಊಟಗಳಲ್ಲಿ ಅಳೆಯಲಾಗಿದೆ, ವ್ಯರ್ಥದಲ್ಲಿ ಅಲ್ಲ", "கழிவால் அல்ல, உணவுகளால் அளக்கப்படுகிறது", "माप भोजन में, बर्बादी में नहीं"],
   "impact_title": ["The rescue ledger", "రక్షణ లెడ్జర్", "ರಕ್ಷಣೆ ದಾಖಲೆ", "மீட்புப் பேரேடு", "बचाव की बही"],
-  "impact_body": ["Approximate impact from every collected donation in this browser.", "ఈ బ్రౌజర్‌లో సేకరించిన ప్రతి విరాళం నుండి అంచనా ప్రభావం.", "ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಸಂಗ್ರಹಿಸಿದ ಪ್ರತಿ ದಾನದ ಅಂದಾಜು ಪರಿಣಾಮ.", "இந்த உலாவியில் சேகரிக்கப்பட்ட ஒவ்வொரு நன்கொடையின் தோராயமான தாக்கம்.", "इस ब्राउज़र में हर एकत्र दान से अनुमानित प्रभाव।"],
+  "impact_body": ["Approximate impact from every collected donation.", "సేకరించిన ప్రతి విరాళం నుండి అంచనా ప్రభావం.", "ಸಂಗ್ರಹಿಸಿದ ಪ್ರತಿ ದಾನದಿಂದ ಅಂದಾಜು ಪರಿಣಾಮ.", "சேகரிக்கப்பட்ட ஒவ்வொரு நன்கொடையின் தோராயமான தாக்கம்.", "एकत्र किए गए हर दान से अनुमानित प्रभाव।"],
   "impact_meals": ["meals shared", "పంచిన భోజనాలు", "ಹಂಚಿದ ಊಟಗಳು", "பகிரப்பட்ட உணவுகள்", "साझा भोजन"],
   "impact_meals_sub": ["estimated servings", "అంచనా సర్వింగ్‌లు", "ಅಂದಾಜು ಸೇವಿಂಗ್‌ಗಳು", "மதிப்பிடப்பட்ட பரிமாறல்கள்", "अनुमानित सर्विंग"],
   "impact_weight": ["kg rescued", "kg రక్షించారు", "kg ರಕ್ಷಿಸಲಾಗಿದೆ", "kg மீட்கப்பட்டது", "kg बचाया"],
@@ -163,6 +155,17 @@ const I18N_ROWS = {
   "contact_number": ["Contact Number", "సంప్రదింపు నంబర్", "ಸಂಪರ್ಕ ಸಂಖ್ಯೆ", "தொடர்பு எண்", "संपर्क नंबर"],
   "short_description": ["Short Description", "చిన్న వివరణ", "ಸಂಕ್ಷಿಪ್ತ ವಿವರಣೆ", "சிறு விவரம்", "संक्षिप्त विवरण"],
   "optional": ["(optional)", "(ఐచ్ఛికం)", "(ಐಚ್ಛಿಕ)", "(விருப்பம்)", "(वैकल्पिक)"],
+  "photo_label": ["Food Photo", "ఆహార ఫోటో", "ಆಹಾರದ ಫೋಟೋ", "உணவுப் புகைப்படம்", "भोजन की फ़ोटो"],
+  "photo_hint": ["JPG, PNG or WebP · up to 5 MB", "JPG, PNG లేదా WebP · 5 MB వరకు", "JPG, PNG ಅಥವಾ WebP · 5 MB ವರೆಗೆ", "JPG, PNG அல்லது WebP · 5 MB வரை", "JPG, PNG या WebP · 5 MB तक"],
+  "photo_choose": ["Choose a photo", "ఫోటో ఎంచుకోండి", "ಫೋಟೋ ಆಯ್ಕೆಮಾಡಿ", "புகைப்படத்தைத் தேர்ந்தெடு", "फ़ोटो चुनें"],
+  "photo_browse": ["Click to browse", "బ్రౌజ్ చేయడానికి క్లిక్ చేయండి", "ಬ್ರೌಸ್ ಮಾಡಲು ಕ್ಲಿಕ್ ಮಾಡಿ", "உலாவ கிளிக் செய்", "ब्राउज़ करने के लिए क्लिक करें"],
+  "photo_change": ["Change photo", "ఫోటో మార్చండి", "ಫೋಟೋ ಬದಲಿಸಿ", "புகைப்படத்தை மாற்று", "फ़ोटो बदलें"],
+  "photo_remove": ["Remove photo", "ఫోటో తొలగించండి", "ಫೋಟೋ ತೆಗೆದುಹಾಕಿ", "புகைப்படத்தை நீக்கு", "फ़ोटो हटाएँ"],
+  "err_photo_type": ["Choose a JPG, PNG or WebP photo.", "JPG, PNG లేదా WebP ఫోటోను ఎంచుకోండి.", "JPG, PNG ಅಥವಾ WebP ಫೋಟೋ ಆಯ್ಕೆಮಾಡಿ.", "JPG, PNG அல்லது WebP புகைப்படத்தைத் தேர்ந்தெடுக்கவும்.", "JPG, PNG या WebP फ़ोटो चुनें।"],
+  "err_photo_size": ["Photo must be 5 MB or smaller.", "ఫోటో 5 MB లేదా తక్కువ ఉండాలి.", "ಫೋಟೋ 5 MB ಅಥವಾ ಕಡಿಮೆ ಇರಬೇಕು.", "புகைப்படம் 5 MB அல்லது அதற்குக் குறைவாக இருக்க வேண்டும்.", "फ़ोटो 5 MB या उससे छोटी होनी चाहिए।"],
+  "toast_photo_create_failed": ["Donation {id} was saved, but the photo could not be uploaded. Edit the listing to try again.", "{id} విరాళం సేవ్ అయింది, కానీ ఫోటో అప్‌లోడ్ కాలేదు. మళ్లీ ప్రయత్నించడానికి లిస్టింగ్‌ను సవరించండి.", "{id} ದಾನ ಉಳಿಸಲಾಗಿದೆ, ಆದರೆ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಪಟ್ಟಿಯನ್ನು ಸಂಪಾದಿಸಿ.", "{id} நன்கொடை சேமிக்கப்பட்டது, ஆனால் புகைப்படம் பதிவேற்ற முடியவில்லை. மீண்டும் முயல பட்டியலைத் திருத்துங்கள்.", "{id} दान सहेजा गया, लेकिन फ़ोटो अपलोड नहीं हो सकी। फिर कोशिश करने के लिए सूची संपादित करें।"],
+  "toast_photo_update_failed": ["The changes were saved, but the photo could not be updated.", "మార్పులు సేవ్ అయ్యాయి, కానీ ఫోటో నవీకరించలేకపోయాం.", "ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ, ಆದರೆ ಫೋಟೋ ನವೀಕರಿಸಲಾಗಲಿಲ್ಲ.", "மாற்றங்கள் சேமிக்கப்பட்டன, ஆனால் புகைப்படத்தைப் புதுப்பிக்க முடியவில்லை.", "बदलाव सहेजे गए, लेकिन फ़ोटो अपडेट नहीं हो सकी।"],
+  "toast_photo_remove_failed": ["The donation was updated, but the photo could not be removed.", "విరాళం నవీకరించబడింది, కానీ ఫోటో తొలగించలేకపోయాం.", "ದಾನ ನವೀಕರಿಸಲಾಗಿದೆ, ಆದರೆ ಫೋಟೋ ತೆಗೆದುಹಾಕಲಾಗಲಿಲ್ಲ.", "நன்கொடை புதுப்பிக்கப்பட்டது, ஆனால் புகைப்படத்தை நீக்க முடியவில்லை.", "दान अपडेट हुआ, लेकिन फ़ोटो हटाई नहीं जा सकी।"],
   "placeholder_food": ["e.g. Vegetable pulao & raita", "ఉదా. వెజిటబుల్ పులావ్ & రైతా", "ಉದಾ. ತರಕಾರಿ ಪುಲಾವ್ ಮತ್ತು ರಾಯಿತಾ", "எ.கா. காய்கறி புலாவ் & ராய்தா", "जैसे सब्ज़ी पुलाव और रायता"],
   "placeholder_donor": ["e.g. Ananya Rao", "ఉదా. అనన్య రావు", "ಉದಾ. ಅನನ್ಯಾ ರಾವ್", "எ.கா. அனன்யா ராவ்", "जैसे अनन्या राव"],
   "placeholder_pickup": ["Building, street and area", "భవనం, వీధి, ప్రాంతం", "ಕಟ್ಟಡ, ರಸ್ತೆ ಮತ್ತು ಪ್ರದೇಶ", "கட்டிடம், தெரு மற்றும் பகுதி", "इमारत, गली और क्षेत्र"],
@@ -244,7 +247,7 @@ const I18N_ROWS = {
   "select_donation": ["Select a donation", "విరాళం ఎంచుకోండి", "ದಾನ ಆಯ್ಕೆಮಾಡಿ", "ஒரு நன்கொடையைத் தேர்ந்தெடு", "दान चुनें"],
   "placeholder_note": ["e.g. Can collect between 6 and 8 pm.", "ఉదా. సాయంత్రం 6 నుండి 8 మధ్య సేకరించగలం.", "ಉದಾ. ಸಂಜೆ 6 ರಿಂದ 8ರ ಒಳಗೆ ಸಂಗ್ರಹಿಸಬಹುದು.", "எ.கா. மாலை 6 முதல் 8 வரை சேகரிக்கலாம்.", "जैसे शाम 6 से 8 बजे के बीच ले सकते हैं।"],
   "submit_request": ["Submit request", "అభ్యర్థన సమర్పించండి", "ವಿನಂತಿ ಸಲ್ಲಿಸಿ", "கோரிக்கையைச் சமர்ப்பி", "अनुरोध भेजें"],
-  "modal_req_note": ["Requests are stored locally and shown to the community steward for approval.", "అభ్యర్థనలు స్థానికంగా నిల్వ ఉంటాయి, ఆమోదం కోసం సామాజిక సంరక్షకుడికి చూపుతారు.", "ವಿನಂತಿಗಳನ್ನು ಸ್ಥಳೀಯವಾಗಿ ಸಂಗ್ರಹಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಅನುಮೋದನೆಗಾಗಿ ಸಮುದಾಯ ಸೇವಕರಿಗೆ ತೋರಿಸಲಾಗುತ್ತದೆ.", "கோரிக்கைகள் உள்ளூரில் சேமிக்கப்பட்டு, அங்கீகாரத்துக்காக சமூகப் பொறுப்பாளருக்குக் காட்டப்படும்.", "अनुरोध स्थानीय रूप से संग्रहीत होते हैं और स्वीकृति के लिए सामुदायिक संचालक को दिखाए जाते हैं।"],
+  "modal_req_note": ["Requests are stored securely and shown to the community steward for approval.", "అభ్యర్థనలు సురక్షితంగా నిల్వ చేయబడి, ఆమోదం కోసం సామాజిక సంరక్షకుడికి చూపబడతాయి.", "ವಿನಂತಿಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಸಂಗ್ರಹಿಸಿ, ಅನುಮೋದನೆಗಾಗಿ ಸಮುದಾಯ ಸೇವಕರಿಗೆ ತೋರಿಸಲಾಗುತ್ತದೆ.", "கோரிக்கைகள் பாதுகாப்பாகச் சேமிக்கப்பட்டு, அங்கீகாரத்துக்காக சமூகப் பொறுப்பாளருக்குக் காட்டப்படும்.", "अनुरोध सुरक्षित रूप से संग्रहीत होते हैं और स्वीकृति के लिए सामुदायिक संचालक को दिखाए जाते हैं।"],
   "vol_eyebrow": ["The hands behind every pickup", "ప్రతి పికప్ వెనుక చేతులు", "ಪ್ರತಿ ಸಂಗ್ರಹಣೆಯ ಹಿಂದಿನ ಕೈಗಳು", "ஒவ்வொரு சேகரிப்புக்குப் பின் இருக்கும் கைகள்", "हर पिकअप के पीछे के हाथ"],
   "vol_title": ["A crew that carries kindness.", "దయను మోసే బృందం.", "ದಯೆ ಹೊತ್ತೊಯ್ಯುವ ತಂಡ.", "கருணையைச் சுமக்கும் குழு.", "दया ढोने वाली टीम।"],
   "vol_body": ["Volunteers bridge the last mile between a kind kitchen and a grateful table.", "దయగల వంటశాలకు కృతజ్ఞత గల విందుకు మధ్య చివరి మైలును వాలంటీర్లు కలుపుతారు.", "ಸ್ವಯಂಸೇವಕರು ದಯೆಯ ಅಡುಗೆಮನೆ ಮತ್ತು ಕೃತಜ್ಞ ಮೇಜಿನ ನಡುವಿನ ಕೊನೆಯ ಮೈಲಿಯ ಸೇತುವೆ.", "தன்னார்வலர்கள் அன்பான சமையலறைக்கும் நன்றியுள்ள மேசைக்கும் இடையே கடைசி மைலின் பாலமாகிறார்கள்.", "स्वयंसेवक कृपालु रसोई और कृतज्ञ मेज़ के बीच आख़िरी मील जोड़ते हैं।"],
@@ -273,7 +276,7 @@ const I18N_ROWS = {
   "anytime": ["Anytime", "ఎప్పుడైనా", "ಯಾವಾಗಲೂ", "எப்போதும்", "कभी भी"],
   "evenings": ["Evenings", "సాయంత్రాలు", "ಸಂಜೆ", "மாலைகள்", "शाम"],
   "register_volunteer": ["Register as volunteer", "వాలంటీర్‌గా నమోదు", "ಸ್ವಯಂಸೇವಕರಾಗಿ ನೋಂದಣಿ", "தன்னார்வலராகப் பதிவு செய்", "स्वयंसेवक बनें"],
-  "vol_aside": ["This is a local prototype. Volunteer details stay in your browser.", "ఇది స్థానిక ప్రోటోటైప్. వాలంటీర్ వివరాలు మీ బ్రౌజర్‌లోనే ఉంటాయి.", "ಇದು ಸ್ಥಳೀಯ ಪ್ರೋಟೋಟೈಪ್. ಸ್ವಯಂಸೇವಕ ವಿವರಗಳು ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.", "இது உள்ளூர் மாதிரி. தன்னார்வலர் விவரங்கள் உங்கள் உலாவியிலேயே இருக்கும்.", "यह एक स्थानीय प्रोटोटाइप है। स्वयंसेवक विवरण आपके ब्राउज़र में ही रहते हैं।"],
+  "vol_aside": ["Volunteer details are stored securely and shared with the community steward.", "వాలంటీర్ వివరాలు సురక్షితంగా నిల్వ చేయబడి సామాజిక సంరక్షకుడితో పంచుకోబడతాయి.", "ಸ್ವಯಂಸೇವಕ ವಿವರಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಸಂಗ್ರಹಿಸಿ ಸಮುದಾಯ ಸೇವಕರೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಲಾಗುತ್ತದೆ.", "தன்னார்வலர் விவரங்கள் பாதுகாப்பாகச் சேமிக்கப்பட்டு சமூகப் பொறுப்பாளருடன் பகிரப்படும்.", "स्वयंसेवक विवरण सुरक्षित रूप से संग्रहीत होते हैं और सामुदायिक संचालक के साथ साझा किए जाते हैं।"],
   "vol_active_status": ["Active", "క్రియాశీలం", "ಸಕ್ರಿಯ", "செயலில்", "सक्रिय"],
   "vol_paused_status": ["Paused", "పాజ్", "ವಿರಾಮದಲ್ಲಿದೆ", "இடைநிறுத்தம்", "रुका हुआ"],
   "vol_available": ["Available for pickups", "పికప్‌లకు అందుబాటులో", "ಸಂಗ್ರಹಣೆಗೆ ಲಭ್ಯ", "சேகரிப்புக்குக் கிடைக்கிறது", "पिकअप के लिए उपलब्ध"],
@@ -387,6 +390,74 @@ const I18N_ROWS = {
   "day_today": ["Today", "ఈరోజు", "ಇಂದು", "இன்று", "आज"],
   "day_tomorrow": ["Tomorrow", "రేపు", "ನಾಳೆ", "நாளை", "कल"],
   "day_yesterday": ["Yesterday", "నిన్న", "ನಿನ್ನೆ", "நேற்று", "बीता कल"],
+  "account_profile": ["Your account", "మీ ఖాతా", "ನಿಮ್ಮ ಖಾತೆ", "உங்கள் கணக்கு", "आपका खाता"],
+  "account_guest": ["Guest", "అతిథి", "ಅತಿಥಿ", "விருந்தினர்", "अतिथि"],
+  "account_sign_in": ["Sign in", "సైన్ ఇన్", "ಸೈನ್ ಇನ್", "உள்நுழை", "साइन इन"],
+  "account_open": ["Open your account", "మీ ఖాతా తెరవండి", "ನಿಮ್ಮ ಖಾತೆ ತೆರೆಯಿರಿ", "உங்கள் கணக்கைத் திறக்கவும்", "अपना खाता खोलें"],
+  "account_role": ["Account type", "ఖాతా రకం", "ಖಾತೆ ಪ್ರಕಾರ", "கணக்கு வகை", "खाता प्रकार"],
+  "account_role_donor": ["Food donor", "ఆహార దాత", "ಆಹಾರ ದಾನಿ", "உணவு வழங்குபவர்", "भोजन दाता"],
+  "account_role_ngo": ["NGO partner", "NGO భాగస్వామి", "NGO ಪಾಲುದಾರ", "NGO கூட்டாளர்", "NGO साथी"],
+  "account_role_volunteer": ["Volunteer", "వాలంటీర్", "ಸ್ವಯಂಸೇವಕ", "தன்னார்வலர்", "स्वयंसेवक"],
+  "account_sign_in_title": ["Welcome back", "తిరిగి స్వాగతం", "ಮತ್ತೆ ಸ್ವಾಗತ", "மீண்டும் வருக", "फिर से स्वागत है"],
+  "account_sign_in_lead": ["Sign in to donate, request food, or manage your volunteer profile.", "విరాళం ఇవ్వడానికి, ఆహారం అభ్యర్థించడానికి లేదా మీ వాలంటీర్ ప్రొఫైల్ నిర్వహించడానికి సైన్ ఇన్ చేయండి.", "ದಾನ ಮಾಡಲು, ಆಹಾರ ವಿನಂತಿಸಲು ಅಥವಾ ನಿಮ್ಮ ಸ್ವಯಂಸೇವಕ ಪ್ರೊಫೈಲ್ ನಿರ್ವಹಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ.", "நன்கொடை வழங்க, உணவைக் கோர அல்லது உங்கள் தன்னார்வலர் சுயவிவரத்தை நிர்வகிக்க உள்நுழையவும்.", "दान करने, भोजन का अनुरोध करने या अपनी स्वयंसेवक प्रोफ़ाइल प्रबंधित करने के लिए साइन इन करें।"],
+  "account_sign_in_action": ["Sign in", "సైన్ ఇన్", "ಸೈನ್ ಇನ್", "உள்நுழை", "साइन इन"],
+  "account_switch_register": ["New here? Create an account", "కొత్తగా వచ్చారా? ఖాతా సృష్టించండి", "ಹೊಸಬರೇ? ಖಾತೆ ರಚಿಸಿ", "புதியவரா? கணக்கை உருவாக்கவும்", "नए हैं? खाता बनाएँ"],
+  "account_register_title": ["Create your account", "మీ ఖాతా సృష్టించండి", "ನಿಮ್ಮ ಖಾತೆ ರಚಿಸಿ", "உங்கள் கணக்கை உருவாக்கவும்", "अपना खाता बनाएँ"],
+  "account_register_lead": ["Join the community bridge between surplus food and neighbours who need it.", "మిగిలిన ఆహారాన్ని అవసరమైన పొరుగువారితో కలిపే సామాజిక వారధిలో చేరండి.", "ಹೆಚ್ಚುವರಿ ಆಹಾರ ಮತ್ತು ಅದರ ಅಗತ್ಯವಿರುವ ನೆರೆಹೊರೆಯವರ ನಡುವಿನ ಸಮುದಾಯ ಸೇತುವೆಗೆ ಸೇರಿ.", "மிச்சமான உணவையும் அதைத் தேவைப்படும் அண்டை வீட்டாரையும் இணைக்கும் சமூகப் பாலத்தில் சேருங்கள்.", "अतिरिक्त भोजन और उसकी आवश्यकता वाले पड़ोसियों के बीच सामुदायिक पुल से जुड़ें।"],
+  "account_register_action": ["Create account", "ఖాతా సృష్టించండి", "ಖಾತೆ ರಚಿಸಿ", "கணக்கை உருவாக்கு", "खाता बनाएँ"],
+  "account_switch_login": ["Already have an account? Sign in", "ఇప్పటికే ఖాతా ఉందా? సైన్ ఇన్ చేయండి", "ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ಸೈನ್ ಇನ್ ಮಾಡಿ", "ஏற்கனவே கணக்கு உள்ளதா? உள்நுழையவும்", "पहले से खाता है? साइन इन करें"],
+  "account_full_name": ["Full name", "పూర్తి పేరు", "ಪೂರ್ಣ ಹೆಸರು", "முழுப் பெயர்", "पूरा नाम"],
+  "account_email": ["Email", "ఇమెయిల్", "ಇಮೇಲ್", "மின்னஞ்சல்", "ईमेल"],
+  "account_password": ["Password", "పాస్‌వర్డ్", "ಪಾಸ್‌ವರ್ಡ್", "கடவுச்சொல்", "पासवर्ड"],
+  "account_sign_out": ["Sign out", "సైన్ అవుట్", "ಸೈನ್ ಔಟ್", "வெளியேறு", "साइन आउट"],
+  "account_error": ["We could not complete that request. Please try again.", "ఆ అభ్యర్థనను పూర్తి చేయలేకపోయాము. దయచేసి మళ్లీ ప్రయత్నించండి.", "ಆ ವಿನಂತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", "அந்தக் கோரிக்கையை முடிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.", "वह अनुरोध पूरा नहीं हो सका। कृपया फिर से प्रयास करें।"],
+  "account_email_required": ["Enter your email address.", "మీ ఇమెయిల్ చిరునామా నమోదు చేయండి.", "ನಿಮ್ಮ ಇಮೇಲ್ ವಿಳಾಸ ನಮೂದಿಸಿ.", "உங்கள் மின்னஞ்சல் முகவரியை உள்ளிடவும்.", "अपना ईमेल पता दर्ज करें।"],
+  "account_password_required": ["Enter your password.", "మీ పాస్‌వర్డ్ నమోదు చేయండి.", "ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.", "உங்கள் கடவுச்சொல்லை உள்ளிடவும்.", "अपना पासवर्ड दर्ज करें।"],
+  "account_signin_required": ["Sign in to continue.", "కొనసాగించడానికి సైన్ ఇన్ చేయండి.", "ಮುಂದುವರಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ.", "தொடர உள்நுழையவும்.", "जारी रखने के लिए साइन इन करें।"],
+  "account_welcome": ["Welcome back, {name}.", "తిరిగి స్వాగతం, {name}.", "ಮತ್ತೆ ಸ್ವಾಗತ, {name}.", "மீண்டும் வருக, {name}.", "फिर से स्वागत है, {name}।"],
+  "account_registered": ["Welcome to FoodBridge, {name}.", "FoodBridgeకు స్వాగతం, {name}.", "FoodBridgeಗೆ ಸ್ವಾಗತ, {name}.", "FoodBridge-க்கு வருக, {name}.", "FoodBridge में स्वागत है, {name}।"],
+  "account_created_signin": ["Account created. Please sign in to continue.", "ఖాతా సృష్టించబడింది. కొనసాగించడానికి దయచేసి సైన్ ఇన్ చేయండి.", "ಖಾತೆ ರಚಿಸಲಾಗಿದೆ. ಮುಂದುವರಿಸಲು ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ.", "கணக்கு உருவாக்கப்பட்டது. தொடர தயவுசெய்து உள்நுழையவும்.", "खाता बन गया। जारी रखने के लिए कृपया साइन इन करें।"],
+  "account_logged_out": ["You have signed out.", "మీరు సైన్ అవుట్ చేశారు.", "ನೀವು ಸೈನ್ ಔಟ್ ಮಾಡಿದ್ದೀರಿ.", "நீங்கள் வெளியேறிவிட்டீர்கள்.", "आप साइन आउट हो गए हैं।"],
+  "account_manage_hint": ["Your donations, requests, and volunteer profile stay in sync with the community database.", "మీ విరాళాలు, అభ్యర్థనలు మరియు వాలంటీర్ ప్రొఫైల్ సామాజిక డేటాబేస్‌తో సమకాలీకరించబడతాయి.", "ನಿಮ್ಮ ದಾನಗಳು, ವಿನಂತಿಗಳು ಮತ್ತು ಸ್ವಯಂಸೇವಕ ಪ್ರೊಫೈಲ್ ಸಮುದಾಯ ಡೇಟಾಬೇಸ್‌ನೊಂದಿಗೆ ಸಿಂಕ್ ಆಗಿರುತ್ತವೆ.", "உங்கள் நன்கொடைகள், கோரிக்கைகள் மற்றும் தன்னார்வலர் சுயவிவரம் சமூக தரவுத்தளத்துடன் ஒத்திசைவாக இருக்கும்.", "आपके दान, अनुरोध और स्वयंसेवक प्रोफ़ाइल सामुदायिक डेटाबेस के साथ समन्वित रहते हैं।"],
+  "account_linked_ngo": ["Linked NGO: {name}", "లింక్ చేసిన NGO: {name}", "ಸಂಪರ್ಕಿತ NGO: {name}", "இணைக்கப்பட்ட NGO: {name}", "जुड़ा हुआ NGO: {name}"],
+  "account_no_ngo": ["This NGO account is not linked to an organisation yet. Ask the community steward to link your organisation.", "ఈ NGO ఖాతా ఇంకా సంస్థతో లింక్ చేయబడలేదు. మీ సంస్థను లింక్ చేయమని సామాజిక సంరక్షకుడిని అడగండి.", "ಈ NGO ಖಾತೆ ಇನ್ನೂ ಸಂಸ್ಥೆಗೆ ಸಂಪರ್ಕಗೊಂಡಿಲ್ಲ. ನಿಮ್ಮ ಸಂಸ್ಥೆಯನ್ನು ಸಂಪರ್ಕಿಸಲು ಸಮುದಾಯ ಸೇವಕರನ್ನು ಕೇಳಿ.", "இந்த NGO கணக்கு இன்னும் ஒரு அமைப்புடன் இணைக்கப்படவில்லை. உங்கள் அமைப்பை இணைக்க சமூகப் பொறுப்பாளரைக் கேளுங்கள்.", "यह NGO खाता अभी किसी संस्था से जुड़ा नहीं है। अपनी संस्था को जोड़ने के लिए सामुदायिक संचालक से कहें।"],
+  "account_ngo_note": ["NGO accounts are linked to a verified partner by the community steward.", "NGO ఖాతాలు సామాజిక సంరక్షకుడిచే ధృవీకరించిన భాగస్వామికి లింక్ చేయబడతాయి.", "NGO ಖಾತೆಗಳನ್ನು ಸಮುದಾಯ ಸೇವಕರು ಪರಿಶೀಲಿಸಿದ ಪಾಲುದಾರರೊಂದಿಗೆ ಸಂಪರ್ಕಿಸುತ್ತಾರೆ.", "NGO கணக்குகள் சமூகப் பொறுப்பாளரால் சரிபார்க்கப்பட்ட கூட்டாளருடன் இணைக்கப்படும்.", "NGO खाते सामुदायिक संचालक द्वारा सत्यापित साथी से जोड़े जाते हैं।"],
+  "account_linked_volunteer": ["Volunteer profile: {name}", "వాలంటీర్ ప్రొఫైల్: {name}", "ಸ್ವಯಂಸೇವಕ ಪ್ರೊಫೈಲ್: {name}", "தன்னார்வலர் சுயவிவரம்: {name}", "स्वयंसेवक प्रोफ़ाइल: {name}"],
+  "account_no_volunteer": ["No volunteer profile yet. Use the volunteer form to create one.", "ఇంకా వాలంటీర్ ప్రొఫైల్ లేదు. సృష్టించడానికి వాలంటీర్ ఫారమ్ ఉపయోగించండి.", "ಇನ್ನೂ ಸ್ವಯಂಸೇವಕ ಪ್ರೊಫೈಲ್ ಇಲ್ಲ. ರಚಿಸಲು ಸ್ವಯಂಸೇವಕ ಫಾರ್ಮ್ ಬಳಸಿ.", "இன்னும் தன்னார்வலர் சுயவிவரம் இல்லை. உருவாக்க தன்னார்வலர் படிவத்தைப் பயன்படுத்தவும்.", "अभी स्वयंसेवक प्रोफ़ाइल नहीं है। बनाने के लिए स्वयंसेवक फ़ॉर्म का उपयोग करें।"],
+  "account_volunteer_note": ["Volunteer accounts can create and pause their own profile.", "వాలంటీర్ ఖాతాలు తమ స్వంత ప్రొఫైల్‌ను సృష్టించి పాజ్ చేయవచ్చు.", "ಸ್ವಯಂಸೇವಕ ಖಾತೆಗಳು ತಮ್ಮ ಸ್ವಂತ ಪ್ರೊಫೈಲ್ ರಚಿಸಿ ವಿರಾಮಗೊಳಿಸಬಹುದು.", "தன்னார்வலர் கணக்குகள் தங்கள் சொந்த சுயவிவரத்தை உருவாக்கி இடைநிறுத்தலாம்.", "स्वयंसेवक खाते अपनी प्रोफ़ाइल बना और रोक सकते हैं।"],
+  "account_email_verified": ["Email verified", "ఇమెయిల్ ధృవీకరించబడింది", "ಇಮೇಲ್ ಪರಿಶೀಲಿಸಲಾಗಿದೆ", "மின்னஞ்சல் சரிபார்க்கப்பட்டது", "ईमेल सत्यापित है"],
+  "account_email_unverified": ["Email not verified. Verify it to secure account recovery.", "ఇమెయిల్ ధృవీకరించబడలేదు. ఖాతా రికవరీని రక్షించడానికి ధృవీకరించండి.", "ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿಲ್ಲ. ಖಾತೆ ಮರುಪ್ರಾಪ್ತಿಯನ್ನು ಸುರಕ್ಷಿತಗೊಳಿಸಲು ಪರಿಶೀಲಿಸಿ.", "மின்னஞ்சல் சரிபார்க்கப்படவில்லை. கணக்கு மீட்பைப் பாதுகாக்க சரிபார்க்கவும்.", "ईमेल सत्यापित नहीं है। खाता रिकवरी सुरक्षित करने के लिए सत्यापित करें।"],
+  "account_verify_resend": ["Resend verification email", "ధృవీకరణ ఇమెయిల్ మళ్లీ పంపండి", "ಪರಿಶೀಲನಾ ಇಮೇಲ್ ಮತ್ತೆ ಕಳುಹಿಸಿ", "சரிபார்ப்பு மின்னஞ்சலை மீண்டும் அனுப்பு", "सत्यापन ईमेल फिर भेजें"],
+  "account_verify_sent": ["If verification is still needed, a new email is on its way.", "ఇంకా ధృవీకరణ అవసరమైతే, కొత్త ఇమెయిల్ పంపబడుతుంది.", "ಇನ್ನೂ ಪರಿಶೀಲನೆ ಅಗತ್ಯವಿದ್ದರೆ, ಹೊಸ ಇಮೇಲ್ ಬರುತ್ತಿದೆ.", "சரிபார்ப்பு இன்னும் தேவைப்பட்டால், புதிய மின்னஞ்சல் வரும்.", "यदि सत्यापन अभी भी आवश्यक है, तो नया ईमेल आ रहा है।"],
+  "account_verify_success": ["Your email address is verified.", "మీ ఇమెయిల్ చిరునామా ధృవీకరించబడింది.", "ನಿಮ್ಮ ಇಮೇಲ್ ವಿಳಾಸ ಪರಿಶೀಲಿಸಲಾಗಿದೆ.", "உங்கள் மின்னஞ்சல் முகவரி சரிபார்க்கப்பட்டது.", "आपका ईमेल पता सत्यापित हो गया है।"],
+  "account_verify_invalid": ["This verification link is invalid or has expired. Request a new one.", "ఈ ధృవీకరణ లింక్ చెల్లదు లేదా గడువు ముగిసింది. కొత్తది అభ్యర్థించండి.", "ಈ ಪರಿಶೀಲನಾ ಲಿಂಕ್ ಅಮಾನ್ಯವಾಗಿದೆ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ. ಹೊಸದನ್ನು ವಿನಂತಿಸಿ.", "இந்தச் சரிபார்ப்பு இணைப்பு செல்லாதது அல்லது காலாவதியானது. புதியதைக் கோரவும்.", "यह सत्यापन लिंक अमान्य या समाप्त है। नया लिंक माँगें।"],
+  "account_forgot_password": ["Forgot password?", "పాస్‌వర్డ్ మర్చిపోయారా?", "ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?", "கடவுச்சொல்லை மறந்துவிட்டீர்களா?", "पासवर्ड भूल गए?"],
+  "account_forgot_title": ["Reset your password", "మీ పాస్‌వర్డ్ రీసెట్ చేయండి", "ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ", "உங்கள் கடவுச்சொல்லை மீட்டமைக்கவும்", "अपना पासवर्ड रीसेट करें"],
+  "account_forgot_lead": ["Enter your account email and we will send a reset link if it exists.", "మీ ఖాతా ఇమెయిల్ నమోదు చేయండి; ఖాతా ఉంటే రీసెట్ లింక్ పంపుతాము.", "ನಿಮ್ಮ ಖಾತೆ ಇಮೇಲ್ ನಮೂದಿಸಿ; ಖಾತೆ ಇದ್ದರೆ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಕಳುಹಿಸುತ್ತೇವೆ.", "உங்கள் கணக்கு மின்னஞ்சலை உள்ளிடவும்; கணக்கு இருந்தால் மீட்டமைப்பு இணைப்பை அனுப்புவோம்.", "अपना खाता ईमेल दर्ज करें; खाता होने पर रीसेट लिंक भेजेंगे।"],
+  "account_forgot_action": ["Send reset link", "రీసెట్ లింక్ పంపండి", "ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಕಳುಹಿಸಿ", "மீட்டமைப்பு இணைப்பை அனுப்பு", "रीसेट लिंक भेजें"],
+  "account_forgot_sent": ["If an account exists for that email, a reset link has been sent.", "ఆ ఇమెయిల్‌కు ఖాతా ఉంటే, రీసెట్ లింక్ పంపబడింది.", "ಆ ಇಮೇಲ್‌ಗೆ ಖಾತೆ ಇದ್ದರೆ, ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಕಳುಹಿಸಲಾಗಿದೆ.", "அந்த மின்னஞ்சலுக்கு கணக்கு இருந்தால், மீட்டமைப்பு இணைப்பு அனுப்பப்பட்டுள்ளது.", "उस ईमेल के लिए खाता होने पर रीसेट लिंक भेजा गया है।"],
+  "account_reset_title": ["Choose a new password", "కొత్త పాస్‌వర్డ్ ఎంచుకోండి", "ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಆಯ್ಕೆಮಾಡಿ", "புதிய கடவுச்சொல்லைத் தேர்ந்தெடுக்கவும்", "नया पासवर्ड चुनें"],
+  "account_reset_lead": ["Choose a strong new password for your FoodBridge account.", "మీ FoodBridge ఖాతా కోసం బలమైన కొత్త పాస్‌వర్డ్ ఎంచుకోండి.", "ನಿಮ್ಮ FoodBridge ಖಾತೆಗೆ ಬಲವಾದ ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಆಯ್ಕೆಮಾಡಿ.", "உங்கள் FoodBridge கணக்கிற்கு வலுவான புதிய கடவுச்சொல்லைத் தேர்ந்தெடுக்கவும்.", "अपने FoodBridge खाते के लिए मज़बूत नया पासवर्ड चुनें।"],
+  "account_new_password": ["New password", "కొత్త పాస్‌వర్డ్", "ಹೊಸ ಪಾಸ್‌ವರ್ಡ್", "புதிய கடவுச்சொல்", "नया पासवर्ड"],
+  "account_confirm_password": ["Confirm new password", "కొత్త పాస్‌వర్డ్ నిర్ధారించండి", "ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ದೃಢೀಕರಿಸಿ", "புதிய கடவுச்சொல்லை உறுதிசெய்", "नया पासवर्ड पुष्टि करें"],
+  "account_password_mismatch": ["Passwords do not match.", "పాస్‌వర్డ్‌లు సరిపోలడం లేదు.", "ಪಾಸ್‌ವರ್ಡ್‌ಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.", "கடவுச்சொற்கள் பொருந்தவில்லை.", "पासवर्ड मेल नहीं खाते।"],
+  "account_password_hint": ["At least 12 characters, with a letter and a number.", "కనీసం 12 అక్షరాలు, ఒక అక్షరం మరియు ఒక సంఖ్య ఉండాలి.", "ಕನಿಷ್ಠ 12 ಅಕ್ಷರಗಳು, ಒಂದು ಅಕ್ಷರ ಮತ್ತು ಒಂದು ಸಂಖ್ಯೆ ಇರಬೇಕು.", "குறைந்தது 12 எழுத்துகள், ஒரு எழுத்து மற்றும் ஒரு எண் இருக்க வேண்டும்.", "कम से कम 12 अक्षर, एक अक्षर और एक संख्या आवश्यक।"],
+  "account_reset_action": ["Update password", "పాస్‌వర్డ్ నవీకరించండి", "ಪಾಸ್‌ವರ್ಡ್ ನವೀಕರಿಸಿ", "கடவுச்சொல்லைப் புதுப்பி", "पासवर्ड अपडेट करें"],
+  "account_reset_success": ["Password updated. Sign in with your new password.", "పాస్‌వర్డ్ నవీకరించబడింది. కొత్త పాస్‌వర్డ్‌తో సైన్ ఇన్ చేయండి.", "ಪಾಸ್‌ವರ್ಡ್ ನವೀಕರಿಸಲಾಗಿದೆ. ಹೊಸ ಪಾಸ್‌ವರ್ಡ್‌ನೊಂದಿಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.", "கடவுச்சொல் புதுப்பிக்கப்பட்டது. புதிய கடவுச்சொல்லுடன் உள்நுழையவும்.", "पासवर्ड अपडेट हो गया। नए पासवर्ड से साइन इन करें।"],
+  "account_reset_invalid": ["This reset link is invalid or has expired. Request a new one.", "ఈ రీసెట్ లింక్ చెల్లదు లేదా గడువు ముగిసింది. కొత్తది అభ్యర్థించండి.", "ಈ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಅಮಾನ್ಯವಾಗಿದೆ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ. ಹೊಸದನ್ನು ವಿನಂತಿಸಿ.", "இந்த மீட்டமைப்பு இணைப்பு செல்லாதது அல்லது காலாவதியானது. புதியதைக் கோரவும்.", "यह रीसेट लिंक अमान्य या समाप्त है। नया लिंक माँगें।"],
+  "account_back_to_login": ["Back to sign in", "సైన్ ఇన్‌కు తిరిగి వెళ్లండి", "ಸೈನ್ ಇನ್‌ಗೆ ಹಿಂತಿರುಗಿ", "உள்நுழைவுக்குத் திரும்பு", "साइन इन पर वापस जाएँ"],
+  "account_reset_request_another": ["Request another reset link", "మరో రీసెట్ లింక్ అభ్యర్థించండి", "ಇನ್ನೊಂದು ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ವಿನಂತಿಸಿ", "மற்றொரு மீட்டமைப்பு இணைப்பைக் கோரவும்", "एक और रीसेट लिंक माँगें"],
+  "account_registered_verify": ["Welcome to FoodBridge, {name}. Check your inbox to verify your email.", "FoodBridgeకు స్వాగతం, {name}. మీ ఇమెయిల్ ధృవీకరించడానికి ఇన్‌బాక్స్ చూడండి.", "FoodBridgeಗೆ ಸ್ವಾಗತ, {name}. ಇಮೇಲ್ ಪರಿಶೀಲಿಸಲು ಇನ್‌ಬಾಕ್ಸ್ ನೋಡಿ.", "FoodBridge-க்கு வருக, {name}. மின்னஞ்சலைச் சரிபார்க்க இன்பாக்ஸைப் பார்க்கவும்.", "FoodBridge में स्वागत है, {name}। ईमेल सत्यापित करने के लिए इनबॉक्स देखें।"],
+  "account_welcome_verify": ["Welcome back, {name}. Please verify your email when you can.", "తిరిగి స్వాగతం, {name}. అవకాశం ఉన్నప్పుడు మీ ఇమెయిల్ ధృవీకరించండి.", "ಮತ್ತೆ ಸ್ವಾಗತ, {name}. ಸಾಧ್ಯವಾದಾಗ ನಿಮ್ಮ ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿ.", "மீண்டும் வருக, {name}. வாய்ப்புள்ளபோது மின்னஞ்சலைச் சரிபார்க்கவும்.", "फिर से स्वागत है, {name}। जब संभव हो अपना ईमेल सत्यापित करें।"],
+  "account_verify_reminder": ["Signed in. Please verify your email to secure account recovery.", "సైన్ ఇన్ అయ్యారు. ఖాతా రికవరీని రక్షించడానికి మీ ఇమెయిల్ ధృవీకరించండి.", "ಸೈನ್ ಇನ್ ಆಗಿದ್ದೀರಿ. ಖಾತೆ ಮರುಪ್ರಾಪ್ತಿ ಸುರಕ್ಷಿತಗೊಳಿಸಲು ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿ.", "உள்நுழைந்துள்ளீர்கள். கணக்கு மீட்பைப் பாதுகாக்க மின்னஞ்சலைச் சரிபார்க்கவும்.", "साइन इन हो गया। खाता रिकवरी सुरक्षित करने के लिए ईमेल सत्यापित करें।"],
+  "account_rate_limited": ["Too many attempts. Please try again later.", "చాలా ప్రయత్నాలు జరిగాయి. దయచేసి తర్వాత మళ్లీ ప్రయత్నించండి.", "ಹಲವು ಪ್ರಯತ್ನಗಳಾಗಿವೆ. ದಯವಿಟ್ಟು ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", "அதிக முயற்சிகள் நடந்தன. பின்னர் மீண்டும் முயற்சிக்கவும்.", "बहुत अधिक प्रयास हुए। कृपया बाद में फिर प्रयास करें।"],
+  "toast_api_error": ["The request could not be completed. Please try again.", "అభ్యర్థన పూర్తి చేయలేకపోయాము. దయచేసి మళ్లీ ప్రయత్నించండి.", "ವಿನಂತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", "கோரிக்கையை முடிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.", "अनुरोध पूरा नहीं हो सका। कृपया फिर से प्रयास करें।"],
+  "toast_data_partial": ["Some data could not be refreshed. Showing the last loaded records.", "కొంత డేటా రిఫ్రెష్ చేయలేకపోయాము. చివరిగా లోడ్ చేసిన రికార్డులు చూపుతోంది.", "ಕೆಲವು ಡೇಟಾವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಕೊನೆಯದಾಗಿ ಲೋಡ್ ಮಾಡಿದ ದಾಖಲೆಗಳನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.", "சில தரவுகளைப் புதுப்பிக்க முடியவில்லை. கடைசியாக ஏற்றிய பதிவுகள் காட்டப்படுகின்றன.", "कुछ डेटा रीफ़्रेश नहीं हो सका। अंतिम बार लोड किए गए रिकॉर्ड दिखाए जा रहे हैं।"],
+  "toast_donation_owned": ["Only the donor who created this listing or the community steward can change it.", "ఈ లిస్టింగ్ సృష్టించిన దాత లేదా సామాజిక సంరక్షకుడు మాత్రమే దీన్ని మార్చగలరు.", "ಈ ಪಟ್ಟಿ ರಚಿಸಿದ ದಾನಿ ಅಥವಾ ಸಮುದಾಯ ಸೇವಕರು ಮಾತ್ರ ಇದನ್ನು ಬದಲಿಸಬಹುದು.", "இந்தப் பட்டியலை உருவாக்கிய வழங்குபவர் அல்லது சமூகப் பொறுப்பாளர் மட்டுமே இதை மாற்ற முடியும்.", "इस सूची को बनाने वाला दाता या सामुदायिक संचालक ही इसे बदल सकता है।"],
+  "toast_request_owned": ["Only the donor or the community steward can review this request.", "దాత లేదా సామాజిక సంరక్షకుడు మాత్రమే ఈ అభ్యర్థనను సమీక్షించగలరు.", "ದಾನಿ ಅಥವಾ ಸಮುದಾಯ ಸೇವಕರು ಮಾತ್ರ ಈ ವಿನಂತಿಯನ್ನು ಪರಿಶೀಲಿಸಬಹುದು.", "வழங்குபவர் அல்லது சமூகப் பொறுப்பாளர் மட்டுமே இந்தக் கோரிக்கையை மதிப்பாய்வு செய்ய முடியும்.", "दाता या सामुदायिक संचालक ही इस अनुरोध की समीक्षा कर सकता है।"],
+  "toast_admin_only": ["Only the community steward can manage NGO connections.", "సామాజిక సంరక్షకుడు మాత్రమే NGO సంబంధాలను నిర్వహించగలరు.", "ಸಮುದಾಯ ಸೇವಕರು ಮಾತ್ರ NGO ಸಂಪರ್ಕಗಳನ್ನು ನಿರ್ವಹಿಸಬಹುದು.", "சமூகப் பொறுப்பாளர் மட்டுமே NGO இணைப்புகளை நிர்வகிக்க முடியும்.", "केवल सामुदायिक संचालक ही NGO संपर्क प्रबंधित कर सकता है।"],
+  "toast_ngo_request_only": ["Sign in with a linked NGO account to request food.", "ఆహారం అభ్యర్థించడానికి లింక్ చేసిన NGO ఖాతాతో సైన్ ఇన్ చేయండి.", "ಆಹಾರ ವಿನಂತಿಸಲು ಸಂಪರ್ಕಿತ NGO ಖಾತೆಯೊಂದಿಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.", "உணவைக் கோர இணைக்கப்பட்ட NGO கணக்குடன் உள்நுழையவும்.", "भोजन का अनुरोध करने के लिए जुड़े NGO खाते से साइन इन करें।"],
+  "toast_volunteer_owned": ["Only the volunteer or the community steward can update this profile.", "వాలంటీర్ లేదా సామాజిక సంరక్షకుడు మాత్రమే ఈ ప్రొఫైల్‌ను నవీకరించగలరు.", "ಸ್ವಯಂಸೇವಕ ಅಥವಾ ಸಮುದಾಯ ಸೇವಕರು ಮಾತ್ರ ಈ ಪ್ರೊಫೈಲ್ ನವೀಕರಿಸಬಹುದು.", "தன்னார்வலர் அல்லது சமூகப் பொறுப்பாளர் மட்டுமே இந்தச் சுயவிவரத்தைப் புதுப்பிக்க முடியும்.", "स्वयंसेवक या सामुदायिक संचालक ही इस प्रोफ़ाइल को अपडेट कर सकता है।"],
 };
 
 const I18N = Object.fromEntries(LANG_ORDER.map((code, index) => [
@@ -438,110 +509,6 @@ const DEFAULT_LOCATION = {
   label: 'Bengaluru city centre',
   isGps: false
 };
-
-/* Approximate neighbourhood centres, used only for local distance demos. */
-const LOCATION_LOOKUP = [
-  { area: 'Indiranagar', terms: ['indiranagar'], lat: 12.9784, lng: 77.6408 },
-  { area: 'Koramangala', terms: ['koramangala'], lat: 12.9352, lng: 77.6245 },
-  { area: 'Malleshwaram', terms: ['malleshwaram', 'malleswaram'], lat: 13.0035, lng: 77.5648 },
-  { area: 'Jayanagar', terms: ['jayanagar'], lat: 12.9250, lng: 77.5938 },
-  { area: 'Jayamahal', terms: ['jayamahal', 'cantonment'], lat: 12.9972, lng: 77.5963 },
-  { area: 'Whitefield', terms: ['whitefield'], lat: 12.9698, lng: 77.7500 },
-  { area: 'HSR Layout', terms: ['hsr'], lat: 12.9121, lng: 77.6446 },
-  { area: 'BTM Layout', terms: ['btm'], lat: 12.9166, lng: 77.6101 },
-  { area: 'Yeshwanthpur', terms: ['yeshwanthpur', 'yeshwantpur'], lat: 13.0284, lng: 77.5540 },
-  { area: 'Electronic City', terms: ['electronic city'], lat: 12.8452, lng: 77.6602 },
-  { area: 'Hebbal', terms: ['hebbal'], lat: 13.0358, lng: 77.5970 },
-  { area: 'Yelahanka', terms: ['yelahanka'], lat: 13.1007, lng: 77.5963 },
-  { area: 'Shivajinagar', terms: ['shivajinagar'], lat: 12.9855, lng: 77.6050 },
-  { area: 'Rajajinagar', terms: ['rajajinagar'], lat: 12.9916, lng: 77.5528 },
-  { area: 'Frazer Town', terms: ['frazer', 'frazer town'], lat: 13.0007, lng: 77.6190 },
-  { area: 'Domlur', terms: ['domlur'], lat: 12.9609, lng: 77.6387 },
-  { area: 'Bellandur', terms: ['bellandur'], lat: 12.9260, lng: 77.6767 },
-  { area: 'Banashankari', terms: ['banashankari'], lat: 12.9255, lng: 77.5468 },
-  { area: 'Basavanagudi', terms: ['basavanagudi'], lat: 12.9422, lng: 77.5738 },
-  { area: 'Central Bengaluru', terms: ['central bengaluru', 'bengaluru'], lat: 12.9716, lng: 77.5946 }
-];
-
-/* ---------- Sample NGO partners ---------- */
-const NGO_DATA = [
-  {
-    id: 'annapurna',
-    name: 'Annapurna Seva Trust',
-    short: 'AST',
-    area: 'Indiranagar',
-    focus: 'Hot meals for community kitchens and night shelters.',
-    needs: ['Cooked meals', 'Serving help'],
-    lat: 12.9780, lng: 77.6380,
-    response: 'Usually responds in 2 hrs',
-    tone: ''
-  },
-  {
-    id: 'greenplate',
-    name: 'GreenPlate Collective',
-    short: 'GPC',
-    area: 'Koramangala',
-    focus: 'Rescues market surplus and turns it into fresh meal boxes.',
-    needs: ['Fruits', 'Vegetables'],
-    lat: 12.9340, lng: 77.6200,
-    response: 'Usually responds in 1 hr',
-    tone: 'tone-2'
-  },
-  {
-    id: 'midnight',
-    name: 'The Midnight Kitchen',
-    short: 'MK',
-    area: 'Shivajinagar',
-    focus: 'Warm late-night meals for people sleeping rough.',
-    needs: ['Cooked meals', 'Packaging'],
-    lat: 12.9855, lng: 77.6050,
-    response: 'Usually responds in 3 hrs',
-    tone: 'tone-3'
-  },
-  {
-    id: 'nourish',
-    name: 'Nourish Bengaluru',
-    short: 'NB',
-    area: 'HSR Layout',
-    focus: 'Family ration kits and pantry staples for weekly support.',
-    needs: ['Packaged food', 'Dairy'],
-    lat: 12.9120, lng: 77.6460,
-    response: 'Usually responds same day',
-    tone: ''
-  },
-  {
-    id: 'sunrise',
-    name: 'Sunrise Meal Mission',
-    short: 'SMM',
-    area: 'Malleshwaram',
-    focus: 'Breakfast programmes for government school children.',
-    needs: ['Bakery items', 'Fruits'],
-    lat: 13.0020, lng: 77.5660,
-    response: 'Usually responds in 2 hrs',
-    tone: 'tone-2'
-  },
-  {
-    id: 'zerowaste',
-    name: 'Zero Waste Sisters',
-    short: 'ZWS',
-    area: 'Jayanagar',
-    focus: 'Surplus rescue, community fridges and neighbourhood composting.',
-    needs: ['Vegetables', 'Bakery items'],
-    lat: 12.9290, lng: 77.5850,
-    response: 'Usually responds in 4 hrs',
-    tone: 'tone-3'
-  }
-];
-
-/* ---------- Sample volunteer crew ---------- */
-const VOLUNTEER_SEEDS = [
-  { id: 'VOL-101', name: 'Meera Krishnan', phone: '9845012345', area: 'Indiranagar', role: 'Delivery rider', availability: 'Anytime', active: true, deliveries: 24, joinedAt: '2026-08-14' },
-  { id: 'VOL-102', name: 'Arjun Shetty', phone: '9845023456', area: 'Koramangala', role: 'Van driver', availability: 'Weekends', active: true, deliveries: 17, joinedAt: '2026-09-02' },
-  { id: 'VOL-103', name: 'Fatima Noor', phone: '9845034567', area: 'Shivajinagar', role: 'Sorting & packing', availability: 'Weekdays', active: true, deliveries: 31, joinedAt: '2026-07-21' },
-  { id: 'VOL-104', name: 'David Fernandes', phone: '9845045678', area: 'HSR Layout', role: 'Pickup coordinator', availability: 'Evenings', active: true, deliveries: 8, joinedAt: '2026-10-05' },
-  { id: 'VOL-105', name: 'Sneha Patil', phone: '9845056789', area: 'Whitefield', role: 'Delivery rider', availability: 'Weekends', active: false, deliveries: 12, joinedAt: '2026-06-18' },
-  { id: 'VOL-106', name: 'Vikram Rao', phone: '9845067890', area: 'Jayanagar', role: 'Van driver', availability: 'Weekdays', active: true, deliveries: 6, joinedAt: '2026-10-27' }
-];
 
 /* ---------- Tiny DOM helpers ---------- */
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -613,16 +580,590 @@ function translateStaticDom(root = document.body) {
 function updatePageMeta() {
   const meta = PAGE_META[state.currentView] || PAGE_META.dashboard;
   const title = t(meta.titleKey);
+  const firstName = state.account.user && state.account.user.full_name
+    ? state.account.user.full_name.trim().split(/\s+/)[0]
+    : '';
+  const welcomeKey = state.currentView === 'dashboard' && !firstName
+    ? 'welcome_dashboard_guest'
+    : meta.welcomeKey;
   $('#page-title').textContent = title;
-  $('#page-welcome').textContent = t(meta.welcomeKey, { name: COMMUNITY_FIRST_NAME });
+  $('#page-welcome').textContent = firstName
+    ? t(welcomeKey, { name: firstName })
+    : t(welcomeKey);
   document.title = `${title} · FoodBridge`;
 
   const profileChip = document.getElementById('profile-chip');
   if (profileChip) {
-    const profileTitle = t('profile_title', { name: COMMUNITY_NAME });
+    const profileTitle = state.account.user
+      ? t('profile_title', { name: state.account.user.full_name })
+      : t('account_open');
     profileChip.title = profileTitle;
     profileChip.setAttribute('aria-label', profileTitle);
   }
+  updateProfileChip();
+}
+
+/* ---------- Account and session UI ---------- */
+function accountRoleLabel(role) {
+  switch (role) {
+    case 'donor': return t('account_role_donor');
+    case 'ngo': return t('account_role_ngo');
+    case 'volunteer': return t('account_role_volunteer');
+    case 'admin': return t('profile_role');
+    default: return role || t('account_guest');
+  }
+}
+
+function updateProfileChip() {
+  const avatar = document.getElementById('profile-avatar');
+  const name = document.getElementById('profile-name');
+  const role = document.getElementById('profile-role');
+  if (!avatar || !name || !role) return;
+  const user = state.account.user;
+  avatar.textContent = user ? initials(user.full_name) : 'FB';
+  name.textContent = user ? user.full_name : t('account_guest');
+  role.textContent = user ? accountRoleLabel(user.role) : t('account_sign_in');
+}
+
+function accountFieldError(input, message) {
+  if (!input) return;
+  const group = input.closest('.form-group');
+  if (!group) return;
+  group.classList.add('has-error');
+  input.setAttribute('aria-invalid', 'true');
+  const error = group.querySelector('.field-error');
+  if (error) error.textContent = message;
+}
+
+function setAccountFormError(form, message, fields) {
+  if (!form) return;
+  const box = form.querySelector('.account-error');
+  if (box) {
+    box.textContent = message || '';
+    box.hidden = !message;
+  }
+  Object.entries(fields || {}).forEach(([name, text]) => {
+    accountFieldError(form.querySelector(`[name="${name}"]`), text);
+  });
+}
+
+function setAccountBusy(form, busy) {
+  state.account.busy = busy;
+  if (!form) return;
+  form.setAttribute('aria-busy', busy ? 'true' : 'false');
+  $$('button, input, select', form).forEach((element) => {
+    element.disabled = busy;
+  });
+}
+
+function renderAccountPanel() {
+  const panel = document.getElementById('account-panel');
+  if (!panel) return;
+  const user = state.account.user;
+  const errorBox = `
+    <p class="account-error" role="alert" ${state.account.error ? '' : 'hidden'}>${escapeHtml(state.account.error || '')}</p>`;
+  const noticeBox = state.account.notice
+    ? `<p class="account-notice" role="status">${escapeHtml(state.account.notice)}</p>`
+    : '';
+
+  if (user) {
+    const managedNgo = user.role === 'ngo'
+      ? state.ngos.find((ngo) => ngo.permissions && ngo.permissions.manage)
+      : null;
+    const managedVolunteer = user.role === 'volunteer'
+      ? state.volunteers.find(
+        (volunteer) => volunteer.permissions && volunteer.permissions.manage
+      )
+      : null;
+    const linkedNgo = managedNgo
+      ? `<p class="account-link-note">${escapeHtml(t('account_linked_ngo', { name: managedNgo.name }))}</p>`
+      : (user.role === 'ngo'
+        ? `<p class="account-link-note warning">${escapeHtml(t('account_no_ngo'))}</p>`
+        : '');
+    const linkedVolunteer = managedVolunteer
+      ? `<p class="account-link-note">${escapeHtml(t('account_linked_volunteer', { name: managedVolunteer.name }))}</p>`
+      : (user.role === 'volunteer'
+        ? `<p class="account-link-note warning">${escapeHtml(t('account_no_volunteer'))}</p>`
+        : '');
+    const verification = user.email_verified
+      ? `<p class="account-link-note">${escapeHtml(t('account_email_verified'))}</p>`
+      : `<div class="account-verify">
+          <p class="account-link-note warning">${escapeHtml(t('account_email_unverified'))}</p>
+          <button class="text-btn account-switch" type="button" id="account-resend-verification">${escapeHtml(t('account_verify_resend'))}</button>
+        </div>`;
+
+    panel.innerHTML = `
+      <span class="eyebrow">${escapeHtml(t('account_profile'))}</span>
+      <h2 id="account-modal-title">${escapeHtml(user.full_name)}</h2>
+      <p class="modal-lead">${escapeHtml(user.email)} · ${escapeHtml(accountRoleLabel(user.role))}</p>
+      ${verification}
+      ${linkedNgo}
+      ${linkedVolunteer}
+      ${noticeBox}
+      ${errorBox}
+      <p class="modal-note">${escapeHtml(t('account_manage_hint'))}</p>
+      <div class="form-actions">
+        <button class="btn btn-ghost" type="button" data-close="account-modal">${escapeHtml(t('close'))}</button>
+        <button class="btn btn-primary" type="button" id="account-signout">${escapeHtml(t('account_sign_out'))}</button>
+      </div>`;
+    return;
+  }
+
+  let mode = state.account.mode;
+  if (!['register', 'forgot', 'reset'].includes(mode)) mode = 'login';
+  if (mode === 'reset' && !state.account.resetToken) mode = 'login';
+
+  if (mode === 'register') {
+    panel.innerHTML = `
+      <span class="eyebrow">${escapeHtml(t('account_profile'))}</span>
+      <h2 id="account-modal-title">${escapeHtml(t('account_register_title'))}</h2>
+      <p class="modal-lead">${escapeHtml(t('account_register_lead'))}</p>
+      <form id="account-register-form" novalidate>
+        <div class="form-group">
+          <label for="account-register-name">${escapeHtml(t('account_full_name'))}</label>
+          <input id="account-register-name" name="full_name" type="text" autocomplete="name" maxlength="120" required />
+          <span class="field-error"></span>
+        </div>
+        <div class="form-group">
+          <label for="account-register-email">${escapeHtml(t('account_email'))}</label>
+          <input id="account-register-email" name="email" type="email" autocomplete="email" maxlength="255" required />
+          <span class="field-error"></span>
+        </div>
+        <div class="form-group">
+          <label for="account-register-password">${escapeHtml(t('account_password'))}</label>
+          <input id="account-register-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required />
+          <p class="account-hint">${escapeHtml(t('account_password_hint'))}</p>
+          <span class="field-error"></span>
+        </div>
+        <div class="form-group">
+          <label for="account-register-role">${escapeHtml(t('account_role'))}</label>
+          <select id="account-register-role" name="role">
+            <option value="donor">${escapeHtml(t('account_role_donor'))}</option>
+            <option value="ngo">${escapeHtml(t('account_role_ngo'))}</option>
+            <option value="volunteer">${escapeHtml(t('account_role_volunteer'))}</option>
+          </select>
+          <span class="field-error"></span>
+        </div>
+        ${errorBox}
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">${escapeHtml(t('account_register_action'))}</button>
+        </div>
+      </form>
+      <p class="modal-note">${escapeHtml(t('account_ngo_note'))}</p>
+      <p class="modal-note">${escapeHtml(t('account_volunteer_note'))}</p>
+      <button class="text-btn account-switch" type="button" data-account-mode="login">${escapeHtml(t('account_switch_login'))}</button>`;
+    return;
+  }
+
+  if (mode === 'forgot') {
+    panel.innerHTML = `
+      <span class="eyebrow">${escapeHtml(t('account_profile'))}</span>
+      <h2 id="account-modal-title">${escapeHtml(t('account_forgot_title'))}</h2>
+      <p class="modal-lead">${escapeHtml(t('account_forgot_lead'))}</p>
+      <form id="account-forgot-form" novalidate>
+        <div class="form-group">
+          <label for="account-forgot-email">${escapeHtml(t('account_email'))}</label>
+          <input id="account-forgot-email" name="email" type="email" autocomplete="email" maxlength="255" required />
+          <span class="field-error"></span>
+        </div>
+        ${noticeBox}
+        ${errorBox}
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">${escapeHtml(t('account_forgot_action'))}</button>
+        </div>
+      </form>
+      <button class="text-btn account-switch" type="button" data-account-mode="login">${escapeHtml(t('account_back_to_login'))}</button>`;
+    return;
+  }
+
+  if (mode === 'reset') {
+    panel.innerHTML = `
+      <span class="eyebrow">${escapeHtml(t('account_profile'))}</span>
+      <h2 id="account-modal-title">${escapeHtml(t('account_reset_title'))}</h2>
+      <p class="modal-lead">${escapeHtml(t('account_reset_lead'))}</p>
+      <form id="account-reset-form" novalidate>
+        <div class="form-group">
+          <label for="account-reset-password">${escapeHtml(t('account_new_password'))}</label>
+          <input id="account-reset-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required />
+          <p class="account-hint">${escapeHtml(t('account_password_hint'))}</p>
+          <span class="field-error"></span>
+        </div>
+        <div class="form-group">
+          <label for="account-reset-confirm">${escapeHtml(t('account_confirm_password'))}</label>
+          <input id="account-reset-confirm" name="confirm_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required />
+          <span class="field-error"></span>
+        </div>
+        ${errorBox}
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">${escapeHtml(t('account_reset_action'))}</button>
+        </div>
+      </form>
+      <button class="text-btn account-switch" type="button" data-account-mode="forgot">${escapeHtml(t('account_reset_request_another'))}</button>
+      <button class="text-btn account-switch" type="button" data-account-mode="login">${escapeHtml(t('account_back_to_login'))}</button>`;
+    return;
+  }
+
+  panel.innerHTML = `
+    <span class="eyebrow">${escapeHtml(t('account_profile'))}</span>
+    <h2 id="account-modal-title">${escapeHtml(t('account_sign_in_title'))}</h2>
+    <p class="modal-lead">${escapeHtml(t('account_sign_in_lead'))}</p>
+    <form id="account-login-form" novalidate>
+      <div class="form-group">
+        <label for="account-login-email">${escapeHtml(t('account_email'))}</label>
+        <input id="account-login-email" name="email" type="email" autocomplete="email" maxlength="255" required />
+        <span class="field-error"></span>
+      </div>
+      <div class="form-group">
+        <label for="account-login-password">${escapeHtml(t('account_password'))}</label>
+        <input id="account-login-password" name="password" type="password" autocomplete="current-password" required />
+        <span class="field-error"></span>
+      </div>
+      ${noticeBox}
+      ${errorBox}
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">${escapeHtml(t('account_sign_in_action'))}</button>
+      </div>
+    </form>
+    <button class="text-btn account-switch" type="button" data-account-mode="forgot">${escapeHtml(t('account_forgot_password'))}</button>
+    <button class="text-btn account-switch" type="button" data-account-mode="register">${escapeHtml(t('account_switch_register'))}</button>`;
+}
+
+function openAccountModal(mode) {
+  if (['login', 'register', 'forgot', 'reset'].includes(mode)) {
+    state.account.mode = mode;
+  }
+  if (state.account.mode === 'reset' && !state.account.resetToken) {
+    state.account.mode = 'login';
+  }
+  state.account.error = '';
+  state.account.notice = '';
+  state.account.fieldErrors = null;
+  renderAccountPanel();
+  openModal('account-modal');
+  const panelField = document.querySelector(
+    '#account-panel input, #account-panel select, #account-panel textarea, #account-panel button'
+  );
+  if (panelField) {
+    window.setTimeout(() => {
+      if (!document.getElementById('account-modal').hidden) panelField.focus();
+    }, 60);
+  }
+}
+
+function promptSignIn(messageKey) {
+  state.account.mode = 'login';
+  openAccountModal('login');
+  showToast(t(messageKey || 'account_signin_required'), 'info');
+}
+
+function ensureSignedIn() {
+  if (state.account.user) return true;
+  promptSignIn('account_signin_required');
+  return false;
+}
+
+async function handleAccountLogin(event) {
+  event.preventDefault();
+  const form = event.target;
+  clearFormErrors(form);
+  const email = form.email.value.trim();
+  const password = form.password.value;
+  if (!email || !password) {
+    setAccountFormError(form, t('account_error'), {
+      email: email ? '' : t('account_email_required'),
+      password: password ? '' : t('account_password_required')
+    });
+    return;
+  }
+
+  setAccountBusy(form, true);
+  try {
+    const payload = await window.FoodBridgeAPI.auth.login({ email, password });
+    state.account.user = payload.user;
+    state.account.error = '';
+    state.account.notice = '';
+    closeModal('account-modal');
+    renderAll();
+    const firstName = payload.user.full_name.split(' ')[0];
+    showToast(
+      payload.user.email_verified
+        ? t('account_welcome', { name: firstName })
+        : t('account_welcome_verify', { name: firstName }),
+      'success'
+    );
+    try {
+      await refreshDomainData();
+    } catch (error) {
+      console.warn('FoodBridge could not refresh after sign in:', error);
+      showToast(error.message || t('toast_api_error'), 'error');
+    }
+  } catch (error) {
+    setAccountFormError(form, error.message || t('account_error'), error.fields);
+  } finally {
+    setAccountBusy(form, false);
+  }
+}
+
+async function handleAccountRegister(event) {
+  event.preventDefault();
+  const form = event.target;
+  clearFormErrors(form);
+  const payload = {
+    full_name: form.full_name.value.trim(),
+    email: form.email.value.trim(),
+    password: form.password.value,
+    role: form.role.value
+  };
+  setAccountBusy(form, true);
+  let registration;
+  try {
+    registration = await window.FoodBridgeAPI.auth.register(payload);
+  } catch (error) {
+    setAccountFormError(form, error.message || t('account_error'), error.fields);
+    setAccountBusy(form, false);
+    return;
+  }
+
+  let loginPayload;
+  try {
+    loginPayload = await window.FoodBridgeAPI.auth.login({
+      email: payload.email,
+      password: payload.password
+    });
+  } catch (error) {
+    setAccountBusy(form, false);
+    state.account.mode = 'login';
+    state.account.error = t('account_created_signin');
+    renderAccountPanel();
+    showToast(t('account_created_signin'), 'info');
+    return;
+  }
+
+  setAccountBusy(form, false);
+  state.account.user = loginPayload.user;
+  state.account.error = '';
+  state.account.notice = '';
+  closeModal('account-modal');
+  renderAll();
+  const firstName = loginPayload.user.full_name.split(' ')[0];
+  const verified = registration && registration.user
+    ? registration.user.email_verified
+    : loginPayload.user.email_verified;
+  showToast(
+    verified
+      ? t('account_registered', { name: firstName })
+      : t('account_registered_verify', { name: firstName }),
+    'success'
+  );
+  try {
+    await refreshDomainData();
+  } catch (error) {
+    console.warn('FoodBridge could not refresh after registration:', error);
+    showToast(error.message || t('toast_api_error'), 'error');
+  }
+}
+
+function accountErrorMessage(error, fallbackKey) {
+  if (error && error.code === 'RATE_LIMITED') {
+    return error.message || t('account_rate_limited');
+  }
+  return (error && error.message) || t(fallbackKey || 'account_error');
+}
+
+async function handleAccountResendVerification() {
+  const user = state.account.user;
+  if (!user) return;
+  const button = document.getElementById('account-resend-verification');
+  setActionBusy(button, true);
+  try {
+    await window.FoodBridgeAPI.auth.resendVerification(user.email);
+    state.account.notice = t('account_verify_sent');
+    state.account.error = '';
+    renderAccountPanel();
+    showToast(t('account_verify_sent'), 'info');
+  } catch (error) {
+    state.account.error = accountErrorMessage(error);
+    state.account.notice = '';
+    renderAccountPanel();
+    showToast(state.account.error, 'error');
+  } finally {
+    if (button && document.body.contains(button)) {
+      setActionBusy(button, false);
+    }
+  }
+}
+
+async function handleAccountForgot(event) {
+  event.preventDefault();
+  const form = event.target;
+  clearFormErrors(form);
+  const email = form.email.value.trim();
+  if (!email) {
+    setAccountFormError(form, t('account_error'), {
+      email: t('account_email_required')
+    });
+    return;
+  }
+
+  setAccountBusy(form, true);
+  try {
+    await window.FoodBridgeAPI.auth.forgotPassword(email);
+    state.account.notice = t('account_forgot_sent');
+    state.account.error = '';
+    renderAccountPanel();
+    showToast(t('account_forgot_sent'), 'info');
+  } catch (error) {
+    setAccountFormError(form, accountErrorMessage(error), error.fields);
+  } finally {
+    setAccountBusy(form, false);
+  }
+}
+
+async function handleAccountReset(event) {
+  event.preventDefault();
+  const form = event.target;
+  clearFormErrors(form);
+  const password = form.password.value;
+  const confirmation = form.confirm_password.value;
+  const fields = {};
+
+  if (!password) fields.password = t('account_password_required');
+  if (!confirmation) fields.confirm_password = t('account_confirm_password');
+  if (!fields.password && !fields.confirm_password && password !== confirmation) {
+    fields.confirm_password = t('account_password_mismatch');
+  }
+  if (Object.keys(fields).length) {
+    setAccountFormError(form, t('account_error'), fields);
+    return;
+  }
+
+  if (!state.account.resetToken) {
+    state.account.mode = 'login';
+    state.account.error = t('account_reset_invalid');
+    state.account.resetToken = '';
+    renderAccountPanel();
+    return;
+  }
+
+  setAccountBusy(form, true);
+  try {
+    await window.FoodBridgeAPI.auth.resetPassword(
+      state.account.resetToken,
+      password
+    );
+    state.account.resetToken = '';
+    state.account.mode = 'login';
+    state.account.error = '';
+    state.account.notice = t('account_reset_success');
+    renderAccountPanel();
+    showToast(t('account_reset_success'), 'success');
+  } catch (error) {
+    if (error.code === 'INVALID_OR_EXPIRED_TOKEN') {
+      state.account.resetToken = '';
+    }
+    const message = error.code === 'INVALID_OR_EXPIRED_TOKEN'
+      ? t('account_reset_invalid')
+      : accountErrorMessage(error);
+    setAccountFormError(form, message, error.fields);
+  } finally {
+    setAccountBusy(form, false);
+  }
+}
+
+async function handleAuthLink() {
+  const hash = window.location.hash.replace(/^#/, '');
+  if (!hash) return;
+  const params = new URLSearchParams(hash);
+  const verifyToken = params.get('verify');
+  const resetToken = params.get('reset');
+  if (!verifyToken && !resetToken) return;
+
+  // Remove the token from the address bar and browser history before doing
+  // anything else. Email links use a fragment so asset requests never carry it.
+  if (window.history && typeof window.history.replaceState === 'function') {
+    window.history.replaceState(
+      null,
+      '',
+      window.location.pathname + window.location.search
+    );
+  }
+
+  if (verifyToken) {
+    try {
+      await window.FoodBridgeAPI.auth.verifyEmail(verifyToken);
+      await loadSession();
+      renderAll();
+      if (state.account.user) {
+        state.account.notice = t('account_verify_success');
+        renderAccountPanel();
+      }
+      showToast(t('account_verify_success'), 'success');
+    } catch (error) {
+      const message = error.code === 'INVALID_OR_EXPIRED_TOKEN'
+        ? t('account_verify_invalid')
+        : accountErrorMessage(error);
+      showToast(message, 'error');
+    }
+    return;
+  }
+
+  if (resetToken) {
+    state.account.mode = 'reset';
+    state.account.resetToken = resetToken;
+    state.account.error = '';
+    state.account.notice = '';
+    openAccountModal('reset');
+  }
+}
+
+async function handleAccountLogout() {
+  const button = document.getElementById('account-signout');
+  setActionBusy(button, true);
+  try {
+    await window.FoodBridgeAPI.auth.logout();
+  } catch (error) {
+    if (error.status !== 401) {
+      setActionBusy(button, false);
+      showToast(error.message || t('account_error'), 'error');
+      return;
+    }
+  }
+
+  state.account.user = null;
+  state.account.mode = 'login';
+  state.account.error = '';
+  state.account.notice = '';
+  state.account.resetToken = '';
+  // Remove private fields and signed-in permissions before the public refresh.
+  state.donations = state.donations.map((donation) => ({
+    ...donation,
+    contactNumber: '',
+    permissions: {}
+  }));
+  state.requests = state.requests.map((request) => ({
+    ...request,
+    permissions: {}
+  }));
+  state.volunteers = state.volunteers.map((volunteer) => ({
+    ...volunteer,
+    phone: '',
+    permissions: {}
+  }));
+  state.ngos = state.ngos.map((ngo) => ({
+    ...ngo,
+    permissions: {}
+  }));
+  renderAll();
+
+  try {
+    await refreshDomainData();
+  } catch (error) {
+    console.warn('FoodBridge could not refresh after sign out:', error);
+    showToast(t('toast_data_partial'), 'error');
+  }
+  renderAccountPanel();
+  showToast(t('account_logged_out'), 'info');
+  setActionBusy(button, false);
 }
 
 function loadLanguage() {
@@ -649,8 +1190,11 @@ function applyLanguage(code, options = {}) {
   if (select) select.value = lang;
 
   translateStaticDom();
+  syncPhotoFieldUi();
   updatePageMeta();
   if (options.render !== false) renderAll();
+  const accountModal = document.getElementById('account-modal');
+  if (accountModal && !accountModal.hidden) renderAccountPanel();
 }
 
 function escapeHtml(value) {
@@ -664,10 +1208,6 @@ function pad(value) { return String(value).padStart(2, '0'); }
 
 function dateInputValue(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-function timeInputValue(date) {
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 function parseDateInput(value) {
@@ -684,13 +1224,6 @@ function parseDateTime(dateValue, timeValue) {
   if (parts.length < 2 || parts.some(Number.isNaN)) return null;
   date.setHours(parts[0], parts[1], 0, 0);
   return date;
-}
-
-function stampAtOffset(hours) {
-  const date = new Date(Date.now() + hours * 60 * 60 * 1000);
-  date.setSeconds(0, 0);
-  date.setMinutes(Math.round(date.getMinutes() / 5) * 5);
-  return { date, dateValue: dateInputValue(date), timeValue: timeInputValue(date) };
 }
 
 function formatTime12(timeValue) {
@@ -847,199 +1380,12 @@ function haversineKm(lat1, lng1, lat2, lng2) {
   return earthRadius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function coordinatesForLocation(location, seedIndex = 0) {
-  const text = String(location || '').toLowerCase();
-  const match = LOCATION_LOOKUP.find((entry) => entry.terms.some((term) => text.includes(term)));
-  const base = match || LOCATION_LOOKUP[LOCATION_LOOKUP.length - 1];
-  const jitter = 0.006;
-  const latOffset = ((seedIndex % 5) - 2) * jitter;
-  const lngOffset = (((seedIndex * 3) % 5) - 2) * jitter;
-  return { lat: base.lat + latOffset, lng: base.lng + lngOffset };
-}
-
-/* ---------- Storage helpers ---------- */
-function readStored(key) {
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw === null) return { exists: false, value: null };
-    return { exists: true, value: JSON.parse(raw) };
-  } catch (error) {
-    console.warn('FoodBridge could not read', key, error);
-    return { exists: false, value: null };
-  }
-}
-
-function writeStored(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch (error) {
-    console.warn('FoodBridge could not save', key, error);
-    showToast('Your browser storage is unavailable, so this change may not persist.', 'error');
-    return false;
-  }
-}
-
-function nextId(prefix, collection, start) {
-  let number = start;
-  while (collection.some((item) => item.id === `${prefix}-${number}`)) number += 1;
-  return `${prefix}-${number}`;
-}
-
-/* ---------- Sample donation data ---------- */
-function createSampleDonations() {
-  const rows = [
-    {
-      id: 'FD-1041', foodName: 'Vegetable Pulao & Raita', donorName: 'Ananya Rao', category: 'Cooked Meals',
-      quantity: 25, unit: 'Servings', pickupLocation: 'Indiranagar Community Hall, 100 Feet Road',
-      contactNumber: '98450 11221', description: 'Freshly cooked this evening. Contains rice, mixed vegetables, ghee and dairy in the raita.',
-      status: 'Available', prepHours: -1.5, expiryHours: 3, createdHours: -2
-    },
-    {
-      id: 'FD-1042', foodName: 'Heirloom Tomato & Spinach Harvest', donorName: 'Ravi Kumar', category: 'Vegetables',
-      quantity: 8, unit: 'kg', pickupLocation: 'Koramangala Farmers Market, 5th Block',
-      contactNumber: '98450 22332', description: 'Picked this morning from a small farm. Slight cosmetic marks, perfectly good to cook.',
-      status: 'Available', prepHours: -3, expiryHours: 6, createdHours: -3.5
-    },
-    {
-      id: 'FD-1043', foodName: 'Assorted Fruit Crates', donorName: 'Green Basket Grocers', category: 'Fruits',
-      quantity: 12, unit: 'kg', pickupLocation: 'Malleshwaram Fruit Mandi, 8th Cross',
-      contactNumber: '98450 33443', description: 'Bananas, guavas and apples from today’s surplus. Best enjoyed over the next two days.',
-      status: 'Available', prepHours: -4, expiryHours: 9, createdHours: -4.5
-    },
-    {
-      id: 'FD-1044', foodName: 'Sourdough Loaves & Buns', donorName: 'The Bread Story', category: 'Bakery Items',
-      quantity: 30, unit: 'Packs', pickupLocation: 'Jayamahal Bakery, Cantonment Road',
-      contactNumber: '98450 44554', description: 'Baked early today. Contains wheat and gluten. Packed in paper bags.',
-      status: 'Available', prepHours: -1, expiryHours: 1.5, createdHours: -1.3
-    },
-    {
-      id: 'FD-1045', foodName: 'Pantry Staples Pack', donorName: 'Sri Lakshmi Stores', category: 'Packaged Food',
-      quantity: 40, unit: 'Packs', pickupLocation: 'Whitefield Main Road, near Hope Farm',
-      contactNumber: '98450 55665', description: 'Sealed packets of rice, lentils and spices, well within their best-before date.',
-      status: 'Available', prepHours: -7, expiryHours: 17, createdHours: -7.5
-    },
-    {
-      id: 'FD-1046', foodName: 'Fresh Dairy Selection', donorName: 'Nandini Distributors', category: 'Dairy Products',
-      quantity: 15, unit: 'kg', pickupLocation: 'HSR Layout Sector 2, 27th Main Road',
-      contactNumber: '98450 66776', description: 'Chilled milk, curd and paneer packs from a cancelled order. Kept in cold storage until pickup.',
-      status: 'Available', prepHours: -0.75, expiryHours: 1, createdHours: -1
-    },
-    {
-      id: 'FD-1047', foodName: 'Lemon Rice & Vada', donorName: 'Sree Sathya Trust', category: 'Cooked Meals',
-      quantity: 18, unit: 'Servings', pickupLocation: 'BTM Layout Temple Kitchen, 2nd Stage',
-      contactNumber: '98450 77887', description: 'Packed in individual boxes. Contains peanuts and mustard seeds.',
-      status: 'Reserved', prepHours: -3.5, expiryHours: 1.5, createdHours: -4
-    },
-    {
-      id: 'FD-1048', foodName: 'Mixed Vegetable Boxes', donorName: 'Kisan Connect', category: 'Vegetables',
-      quantity: 10, unit: 'kg', pickupLocation: 'Yeshwanthpur Mandi, Gate 3',
-      contactNumber: '98450 88998', description: 'Seasonal vegetables sorted into family-sized boxes.',
-      status: 'Collected', prepHours: -27, expiryHours: -23, createdHours: -28
-    },
-    {
-      id: 'FD-1049', foodName: 'Seasonal Fruit Crates', donorName: 'Horticulture Co-op', category: 'Fruits',
-      quantity: 20, unit: 'kg', pickupLocation: 'Jayanagar 4th Block Market',
-      contactNumber: '98450 99009', description: 'Ripe seasonal fruit that needs to be eaten or frozen today.',
-      status: 'Available', prepHours: -5, expiryHours: 10, createdHours: -5.5
-    },
-    {
-      id: 'FD-1050', foodName: 'Poha & Idli Breakfast', donorName: 'Electronic City Food Court', category: 'Cooked Meals',
-      quantity: 35, unit: 'Servings', pickupLocation: 'Electronic City Phase 1, Food Court',
-      contactNumber: '98451 10010', description: 'Morning breakfast surplus, packed hygienically in foil boxes.',
-      status: 'Collected', prepHours: -31, expiryHours: -27, createdHours: -32
-    },
-    {
-      id: 'FD-1051', foodName: 'Home-Style Veg Thali', donorName: 'Asha Devi', category: 'Other',
-      quantity: 30, unit: 'Servings', pickupLocation: 'Yelahanka New Town, Sector 4',
-      contactNumber: '98451 21121', description: 'Fresh home-style thali trays with dal, sabzi, rice and roti. Packed individually.',
-      status: 'Available', prepHours: -8, expiryHours: 23, createdHours: -8.5
-    },
-    {
-      id: 'FD-1052', foodName: 'Warm Millet Khichdi', donorName: 'Hebbal Community Kitchen', category: 'Cooked Meals',
-      quantity: 20, unit: 'Servings', pickupLocation: 'Hebbal Lake Road, near the park',
-      contactNumber: '98451 32232', description: 'Light millet khichdi with vegetables, prepared for a community lunch.',
-      status: 'Available', prepHours: -1.5, expiryHours: 3, createdHours: -2.2
-    }
-  ];
-
-  return rows.map((row, index) => {
-    const prep = stampAtOffset(row.prepHours);
-    const expiry = stampAtOffset(row.expiryHours);
-    const created = new Date(Date.now() + row.createdHours * 3600000).toISOString();
-    const coords = coordinatesForLocation(row.pickupLocation, index);
-    return {
-      id: row.id,
-      foodName: row.foodName,
-      donorName: row.donorName,
-      category: row.category,
-      quantity: row.quantity,
-      unit: row.unit,
-      prepDate: prep.dateValue,
-      prepTime: prep.timeValue,
-      expiryTime: expiry.timeValue,
-      pickupLocation: row.pickupLocation,
-      contactNumber: row.contactNumber,
-      description: row.description,
-      status: row.status,
-      createdAt: created,
-      completedAt: row.status === 'Collected' ? created : null,
-      ngoId: row.status === 'Reserved' ? 'sunrise' : (row.status === 'Collected' ? 'greenplate' : null),
-      lat: coords.lat,
-      lng: coords.lng
-    };
-  });
-}
-
-/* ---------- Sample requests ---------- */
-function createSampleRequests(donations) {
-  const has = (id) => donations.some((donation) => donation.id === id);
-  const rows = [];
-
-  if (has('FD-1041')) {
-    rows.push({
-      id: 'RQ-3001', donationId: 'FD-1041', ngoId: 'greenplate', status: 'Pending',
-      note: 'We can bring two volunteers and collect by 7 pm.',
-      createdAt: new Date(Date.now() - 55 * 60000).toISOString()
-    });
-  }
-  if (has('FD-1047')) {
-    rows.push({
-      id: 'RQ-3002', donationId: 'FD-1047', ngoId: 'sunrise', status: 'Approved',
-      note: 'Breakfast team will collect in the NGO van.',
-      createdAt: new Date(Date.now() - 3 * 3600000).toISOString()
-    });
-  }
-  if (has('FD-1044')) {
-    rows.push({
-      id: 'RQ-3003', donationId: 'FD-1044', ngoId: 'midnight', status: 'Rejected',
-      note: 'Could use these for the late-night round.',
-      createdAt: new Date(Date.now() - 2 * 3600000).toISOString()
-    });
-  }
-  if (has('FD-1048')) {
-    rows.push({
-      id: 'RQ-3004', donationId: 'FD-1048', ngoId: 'zerowaste', status: 'Collected',
-      note: 'Sorted and shared with four families.',
-      createdAt: new Date(Date.now() - 27 * 3600000).toISOString()
-    });
-  }
-  if (has('FD-1050')) {
-    rows.push({
-      id: 'RQ-3005', donationId: 'FD-1050', ngoId: 'annapurna', status: 'Collected',
-      note: 'Delivered warm to the morning shelter.',
-      createdAt: new Date(Date.now() - 32 * 3600000).toISOString()
-    });
-  }
-
-  return rows;
-}
-
 /* ---------- Application state ---------- */
 const state = {
   donations: [],
   requests: [],
   volunteers: [],
+  ngos: [],
   connectedNgos: new Set(),
   lang: 'en',
   currentView: 'dashboard',
@@ -1051,53 +1397,175 @@ const state = {
   nearbyCategory: 'all',
   location: { ...DEFAULT_LOCATION },
   editingDonationId: null,
+  photoFile: null,
+  photoPreviewUrl: null,
+  photoExistingUrl: '',
+  photoRemoveExisting: false,
   trackingDonationId: null,
   confirmAction: null,
   pendingDeleteId: null,
   notificationsUnread: true,
   notificationsDismissed: false,
-  lastFocus: null
+  lastFocus: null,
+  account: {
+    user: null,
+    mode: 'login',
+    busy: false,
+    error: '',
+    notice: '',
+    resetToken: '',
+    fieldErrors: null
+  }
 };
 
-/* ---------- Initial data load ---------- */
-function loadApplicationData() {
-  const donationStore = readStored(STORAGE.donations);
-  if (donationStore.exists && Array.isArray(donationStore.value)) {
-    state.donations = donationStore.value;
-  } else {
-    state.donations = createSampleDonations();
-    writeStored(STORAGE.donations, state.donations);
-  }
+/* ---------- API data mapping ---------- */
+function mapDonationRow(row) {
+  return {
+    id: row.id,
+    foodName: row.food_name,
+    donorName: row.donor_name,
+    category: row.category,
+    quantity: row.quantity,
+    unit: row.unit,
+    prepDate: row.prep_date,
+    prepTime: row.prep_time,
+    expiryTime: row.expiry_time,
+    pickupLocation: row.pickup_location,
+    contactNumber: row.contact_number || '',
+    description: row.description || '',
+    imageUrl: row.image_url || '',
+    imageUpdatedAt: row.image_updated_at || null,
+    status: row.status,
+    createdAt: row.created_at,
+    completedAt: row.completed_at,
+    ngoId: row.ngo_id,
+    lat: row.latitude,
+    lng: row.longitude,
+    permissions: row.permissions || {}
+  };
+}
 
-  const requestStore = readStored(STORAGE.requests);
-  if (requestStore.exists && Array.isArray(requestStore.value)) {
-    state.requests = requestStore.value;
-  } else {
-    state.requests = createSampleRequests(state.donations);
-    writeStored(STORAGE.requests, state.requests);
-  }
+function mapRequestRow(row) {
+  return {
+    id: row.id,
+    donationId: row.donation_id,
+    ngoId: row.ngo_id,
+    status: row.status,
+    note: row.note || '',
+    createdAt: row.created_at,
+    permissions: row.permissions || {}
+  };
+}
 
-  const volunteerStore = readStored(STORAGE.volunteers);
-  if (volunteerStore.exists && Array.isArray(volunteerStore.value)) {
-    state.volunteers = volunteerStore.value;
-  } else {
-    state.volunteers = VOLUNTEER_SEEDS.map((volunteer) => ({ ...volunteer }));
-    writeStored(STORAGE.volunteers, state.volunteers);
-  }
+function mapNgoRow(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    short: row.short_name,
+    area: row.area,
+    focus: row.focus,
+    needs: Array.isArray(row.needs) ? row.needs : [],
+    lat: row.latitude,
+    lng: row.longitude,
+    response: row.response_time,
+    tone: row.tone || '',
+    permissions: row.permissions || {}
+  };
+}
 
-  const connectionStore = readStored(STORAGE.connections);
-  if (connectionStore.exists && Array.isArray(connectionStore.value)) {
-    state.connectedNgos = new Set(connectionStore.value);
-  } else {
-    state.connectedNgos = new Set(['greenplate']);
-    writeStored(STORAGE.connections, Array.from(state.connectedNgos));
+function mapVolunteerRow(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    phone: row.phone || '',
+    area: row.area,
+    role: row.role,
+    availability: row.availability,
+    active: Boolean(row.active),
+    deliveries: Number(row.deliveries || 0),
+    joinedAt: row.joined_at,
+    createdAt: row.created_at,
+    permissions: row.permissions || {}
+  };
+}
+
+function applyDomainData(payloads) {
+  if (Array.isArray(payloads.donations)) {
+    state.donations = payloads.donations.map(mapDonationRow);
+  }
+  if (Array.isArray(payloads.requests)) {
+    state.requests = payloads.requests.map(mapRequestRow);
+  }
+  if (Array.isArray(payloads.volunteers)) {
+    state.volunteers = payloads.volunteers.map(mapVolunteerRow);
+  }
+  if (Array.isArray(payloads.ngos)) {
+    state.ngos = payloads.ngos.map(mapNgoRow);
+  }
+  if (Array.isArray(payloads.connections)) {
+    state.connectedNgos = new Set(
+      payloads.connections.map((connection) => connection.ngo_id)
+    );
   }
 }
 
-function saveDonations() { writeStored(STORAGE.donations, state.donations); }
-function saveRequests() { writeStored(STORAGE.requests, state.requests); }
-function saveVolunteers() { writeStored(STORAGE.volunteers, state.volunteers); }
-function saveConnections() { writeStored(STORAGE.connections, Array.from(state.connectedNgos)); }
+async function fetchDomainData() {
+  const api = window.FoodBridgeAPI;
+  if (!api) throw new Error('FoodBridge API client is unavailable.');
+
+  const results = await Promise.allSettled([
+    api.donations.list(),
+    api.requests.list(),
+    api.volunteers.list(),
+    api.ngos.list(),
+    api.connections.list()
+  ]);
+  const failures = results.filter((result) => result.status === 'rejected');
+  if (failures.length === results.length) throw failures[0].reason;
+
+  const value = (result, key) => (
+    result.status === 'fulfilled' && result.value && Array.isArray(result.value[key])
+      ? result.value[key]
+      : undefined
+  );
+  applyDomainData({
+    donations: value(results[0], 'donations'),
+    requests: value(results[1], 'requests'),
+    volunteers: value(results[2], 'volunteers'),
+    ngos: value(results[3], 'ngos'),
+    connections: value(results[4], 'connections')
+  });
+  if (failures.length) {
+    failures.forEach((failure) => {
+      console.warn('FoodBridge could not load one data source:', failure.reason);
+    });
+    showToast(t('toast_data_partial'), 'error');
+  }
+}
+
+async function loadSession() {
+  const api = window.FoodBridgeAPI;
+  if (!api) return;
+  try {
+    const payload = await api.auth.me();
+    state.account.user = payload.user || null;
+  } catch (error) {
+    state.account.user = null;
+    if (error.status !== 401) {
+      console.warn('FoodBridge could not restore the session:', error);
+    }
+  }
+}
+
+async function loadApplicationData() {
+  await loadSession();
+  await fetchDomainData();
+}
+
+async function refreshDomainData() {
+  await fetchDomainData();
+  renderAll();
+}
 
 /* ---------- Lookup helpers ---------- */
 function donationById(id) {
@@ -1105,7 +1573,7 @@ function donationById(id) {
 }
 
 function ngoById(id) {
-  return NGO_DATA.find((ngo) => ngo.id === id) || null;
+  return state.ngos.find((ngo) => ngo.id === id) || null;
 }
 
 function requestsForDonation(id) {
@@ -1165,7 +1633,7 @@ function filteredDonations() {
     const matchesStatus = state.status === 'all' || donation.status === state.status;
     const haystack = [
       donation.foodName, donation.donorName, donation.category, donation.pickupLocation,
-      donation.description, donation.id, donation.contactNumber
+      donation.description, donation.id, donation.contactNumber || ''
     ].join(' ').toLowerCase();
     const matchesSearch = !query || haystack.includes(query);
     return matchesCategory && matchesStatus && matchesSearch;
@@ -1175,6 +1643,10 @@ function filteredDonations() {
 /* ---------- Donation card ---------- */
 function donationCardTemplate(donation, options = {}) {
   const meta = CATEGORY_META[donation.category] || CATEGORY_META.Other;
+  const photoUrl = donation.imageUrl || meta.image;
+  const photoError = donation.imageUrl
+    ? `this.onerror=null;this.src='${meta.image}';`
+    : "this.closest('.donation-media').classList.remove('has-photo');this.remove()";
   const pending = pendingRequestsForDonation(donation.id).length;
   const ngo = donation.ngoId ? ngoById(donation.ngoId) : null;
   const expiry = expiryInfo(donation);
@@ -1197,7 +1669,7 @@ function donationCardTemplate(donation, options = {}) {
     <article class="${cardClass}" data-donation-card="${escapeHtml(donation.id)}">
       <div class="donation-media has-photo ${meta.className}">
         <span class="media-emoji" aria-hidden="true">${meta.emoji}</span>
-        <img class="donation-photo" src="${meta.image}" alt="" loading="lazy" decoding="async" onerror="this.closest('.donation-media').classList.remove('has-photo');this.remove()">
+        <img class="donation-photo${donation.imageUrl ? ' is-uploaded' : ''}" src="${escapeHtml(photoUrl)}" alt="" loading="lazy" decoding="async" onerror="${photoError}">
         <span class="media-scrim" aria-hidden="true"></span>
         <span class="category-tag">${escapeHtml(categoryLabel(donation.category))}</span>
         <span class="status-stamp ${statusClass(donation.status)}" aria-label="${escapeHtml(statusLabel(donation.status))}">
@@ -1353,11 +1825,15 @@ function renderNearby() {
 
   list.innerHTML = results.map((donation) => {
     const meta = CATEGORY_META[donation.category] || CATEGORY_META.Other;
+    const photoUrl = donation.imageUrl || meta.image;
+    const photoError = donation.imageUrl
+      ? `this.onerror=null;this.src='${meta.image}';`
+      : "this.closest('.nearby-thumb').classList.remove('has-photo');this.remove()";
     return `
       <div class="nearby-item">
         <span class="nearby-thumb has-photo ${meta.className}" aria-hidden="true">
           <span class="nearby-emoji">${meta.emoji}</span>
-          <img class="nearby-photo" src="${meta.image}" alt="" loading="lazy" decoding="async" onerror="this.closest('.nearby-thumb').classList.remove('has-photo');this.remove()">
+          <img class="nearby-photo" src="${escapeHtml(photoUrl)}" alt="" loading="lazy" decoding="async" onerror="${photoError}">
         </span>
         <div class="nearby-body">
           <h4>${escapeHtml(donation.foodName)}</h4>
@@ -1434,10 +1910,10 @@ function renderMapPins(results) {
 function renderNgos() {
   const grid = $('#ngo-grid');
   const meta = $('#ngo-connected-meta');
-  meta.textContent = t('ngo_connected', { count: state.connectedNgos.size, total: NGO_DATA.length });
+  meta.textContent = t('ngo_connected', { count: state.connectedNgos.size, total: state.ngos.length });
   const distanceLabel = state.location.isGps ? t('from_you') : t('from_centre');
 
-  grid.innerHTML = NGO_DATA.map((ngo) => {
+  grid.innerHTML = state.ngos.map((ngo) => {
     const connected = state.connectedNgos.has(ngo.id);
     const distance = haversineKm(state.location.lat, state.location.lng, ngo.lat, ngo.lng);
     return `
@@ -1681,6 +2157,7 @@ function renderNotifications() {
 
 /* ---------- Render everything ---------- */
 function renderAll() {
+  updatePageMeta();
   updateDashboard();
   renderImpact();
   renderRecentDonations();
@@ -1724,6 +2201,27 @@ function showToast(message, type = 'success') {
   stack.appendChild(toast);
   while (stack.children.length > 3) stack.firstElementChild.remove();
   window.setTimeout(remove, 4800);
+}
+
+function setActionBusy(button, busy) {
+  if (!button) return;
+  button.disabled = Boolean(busy);
+  if (busy) {
+    button.setAttribute('aria-busy', 'true');
+    button.classList.add('is-busy');
+  } else {
+    button.removeAttribute('aria-busy');
+    button.classList.remove('is-busy');
+  }
+}
+
+function trackAction(button, promise) {
+  if (!button || !promise || typeof promise.then !== 'function') return;
+  setActionBusy(button, true);
+  Promise.resolve(promise).then(
+    () => setActionBusy(button, false),
+    () => setActionBusy(button, false)
+  );
 }
 
 function markNotificationsFresh() {
@@ -1928,6 +2426,148 @@ function focusFirstInvalid(form) {
    DONATION FORM
    ============================================================ */
 
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+const PHOTO_ALLOWED_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp'
+]);
+const PHOTO_ALLOWED_EXTENSION = /\.(jpe?g|png|webp)$/i;
+
+function photoFileError(file) {
+  if (!file) return '';
+  const type = (file.type || '').toLowerCase();
+  if ((type && !PHOTO_ALLOWED_TYPES.has(type)) || !PHOTO_ALLOWED_EXTENSION.test(file.name || '')) {
+    return t('err_photo_type');
+  }
+  if (file.size > PHOTO_MAX_BYTES) return t('err_photo_size');
+  return '';
+}
+
+function releasePhotoPreview() {
+  if (state.photoPreviewUrl) {
+    URL.revokeObjectURL(state.photoPreviewUrl);
+    state.photoPreviewUrl = null;
+  }
+}
+
+function syncPhotoFieldUi() {
+  const preview = $('#photo-preview');
+  if (!preview) return;
+  const placeholder = $('#photo-placeholder');
+  const changeLabel = $('#photo-change-label');
+  const removeButton = $('#photo-remove-btn');
+  const hasPreview = Boolean(
+    state.photoFile || (state.photoExistingUrl && !state.photoRemoveExisting)
+  );
+
+  if (hasPreview) {
+    preview.src = state.photoFile ? state.photoPreviewUrl : state.photoExistingUrl;
+    preview.hidden = false;
+    placeholder.hidden = true;
+    changeLabel.hidden = false;
+    changeLabel.textContent = t('photo_change');
+    removeButton.hidden = false;
+    removeButton.textContent = t('photo_remove');
+  } else {
+    preview.hidden = true;
+    preview.removeAttribute('src');
+    placeholder.hidden = false;
+    changeLabel.hidden = true;
+    removeButton.hidden = true;
+  }
+}
+
+function resetPhotoField() {
+  releasePhotoPreview();
+  state.photoFile = null;
+  state.photoExistingUrl = '';
+  state.photoRemoveExisting = false;
+  const input = $('#food-photo');
+  if (input) input.value = '';
+  syncPhotoFieldUi();
+  clearFieldError(input);
+}
+
+function showExistingPhoto(url) {
+  releasePhotoPreview();
+  state.photoFile = null;
+  state.photoExistingUrl = url || '';
+  state.photoRemoveExisting = false;
+  const input = $('#food-photo');
+  if (input) input.value = '';
+  syncPhotoFieldUi();
+}
+
+function handlePhotoChange(event) {
+  const input = event.target;
+  const file = input.files && input.files[0] ? input.files[0] : null;
+  clearFieldError(input);
+
+  if (!file) {
+    releasePhotoPreview();
+    state.photoFile = null;
+    syncPhotoFieldUi();
+    return;
+  }
+
+  const error = photoFileError(file);
+  if (error) {
+    input.value = '';
+    releasePhotoPreview();
+    state.photoFile = null;
+    syncPhotoFieldUi();
+    setFieldError(input, error);
+    showToast(error, 'error');
+    return;
+  }
+
+  releasePhotoPreview();
+  state.photoFile = file;
+  state.photoPreviewUrl = URL.createObjectURL(file);
+  state.photoRemoveExisting = false;
+  syncPhotoFieldUi();
+}
+
+function removeSelectedPhoto() {
+  if (state.photoFile) {
+    releasePhotoPreview();
+    state.photoFile = null;
+    const input = $('#food-photo');
+    if (input) input.value = '';
+    clearFieldError(input);
+    syncPhotoFieldUi();
+    return;
+  }
+  if (state.photoExistingUrl) {
+    state.photoRemoveExisting = true;
+    syncPhotoFieldUi();
+  }
+}
+
+function photoActionForSubmit() {
+  if (state.photoFile) return { type: 'upload', file: state.photoFile };
+  if (state.photoRemoveExisting) return { type: 'remove' };
+  return null;
+}
+
+function photoFailureToast(error, options = {}) {
+  if (error && error.status === 401) {
+    promptSignIn('account_signin_required');
+    return;
+  }
+  if (options.createId) {
+    showToast(t('toast_photo_create_failed', { id: options.createId }), 'error');
+    return;
+  }
+  if (options.remove) {
+    showToast(t('toast_photo_remove_failed'), 'error');
+    return;
+  }
+  showToast(t('toast_photo_update_failed'), 'error');
+}
+
 function setPrepDateLimit() {
   const prepDate = $('#prep-date');
   if (prepDate) prepDate.max = dateInputValue(new Date());
@@ -1950,6 +2590,7 @@ function resetDonationForm(options = {}) {
   const form = $('#donation-form');
   if (!form) return;
   form.reset();
+  resetPhotoField();
   clearFormErrors(form);
   state.editingDonationId = null;
   $('#donation-form-title').textContent = t('form_title');
@@ -2029,6 +2670,15 @@ function validateDonationForm() {
     valid = false;
   }
 
+  const photo = $('#food-photo');
+  if (photo.files && photo.files[0]) {
+    const photoError = photoFileError(photo.files[0]);
+    if (photoError) {
+      setFieldError(photo, photoError);
+      valid = false;
+    }
+  }
+
   if (!valid) focusFirstInvalid(form);
   return valid;
 }
@@ -2049,55 +2699,161 @@ function collectDonationFields() {
   };
 }
 
-function handleDonationSubmit(event) {
+function donationApiPayload(fields) {
+  return {
+    food_name: fields.foodName,
+    donor_name: fields.donorName,
+    category: fields.category,
+    quantity: fields.quantity,
+    unit: fields.unit,
+    prep_date: fields.prepDate,
+    prep_time: fields.prepTime,
+    expiry_time: fields.expiryTime,
+    pickup_location: fields.pickupLocation,
+    contact_number: fields.contactNumber,
+    description: fields.description
+  };
+}
+
+function fieldInput(form, field) {
+  const donationMap = {
+    food_name: '#food-name',
+    donor_name: '#donor-name',
+    category: '#food-category',
+    quantity: '#food-quantity',
+    unit: '#food-unit',
+    prep_date: '#prep-date',
+    prep_time: '#prep-time',
+    expiry_time: '#expiry-time',
+    pickup_location: '#pickup-location',
+    contact_number: '#contact-number',
+    description: '#food-description',
+    image: '#food-photo'
+  };
+  const requestMap = {
+    donation_id: '#request-donation',
+    ngo_id: '#request-ngo',
+    note: '#request-note'
+  };
+  const volunteerMap = {
+    name: '#vol-name',
+    phone: '#vol-phone',
+    area: '#vol-area',
+    role: '#vol-role',
+    availability: '#vol-availability'
+  };
+  const selector = donationMap[field] || requestMap[field] || volunteerMap[field];
+  return selector ? $(selector, form) : $(`[name="${field}"]`, form);
+}
+
+function handleApiFormError(error, form) {
+  if (!error) return;
+  if (error.status === 401) {
+    promptSignIn('account_signin_required');
+    return;
+  }
+  if (error.fields) {
+    Object.entries(error.fields).forEach(([field, message]) => {
+      setFieldError(fieldInput(form, field), message);
+    });
+    focusFirstInvalid(form);
+  }
+  showToast(error.message || t('toast_api_error'), 'error');
+}
+
+async function handleDonationSubmit(event) {
   event.preventDefault();
+  if (!ensureSignedIn()) return;
   if (!validateDonationForm()) {
     showToast(t('toast_form_error'), 'error');
     return;
   }
 
+  const form = $('#donation-form');
+  const submit = $('#form-submit-btn');
   const fields = collectDonationFields();
+  const payload = donationApiPayload(fields);
+  const photoAction = photoActionForSubmit();
+  setActionBusy(submit, true);
 
-  if (state.editingDonationId) {
-    const existing = donationById(state.editingDonationId);
-    if (!existing) {
-      resetDonationForm();
-      showToast(t('toast_not_found'), 'error');
+  try {
+    if (state.editingDonationId) {
+      const existing = donationById(state.editingDonationId);
+      if (!existing) {
+        resetDonationForm();
+        showToast(t('toast_not_found'), 'error');
+        return;
+      }
+      if (!existing.permissions.edit) {
+        showToast(t('toast_donation_owned'), 'error');
+        return;
+      }
+
+      const response = await window.FoodBridgeAPI.donations.update(
+        existing.id,
+        payload
+      );
+      let updated = mapDonationRow(response.donation);
+      let photoError = null;
+
+      if (photoAction) {
+        try {
+          const photoResponse = photoAction.type === 'upload'
+            ? await window.FoodBridgeAPI.donations.uploadImage(existing.id, photoAction.file)
+            : await window.FoodBridgeAPI.donations.removeImage(existing.id);
+          updated = mapDonationRow(photoResponse.donation);
+        } catch (error) {
+          photoError = error;
+        }
+      }
+
+      state.donations = state.donations.map((donation) => (
+        donation.id === updated.id ? updated : donation
+      ));
+      resetDonationForm({ hideSuccess: true });
+      setView('donations');
+      renderAll();
+      if (photoError) {
+        photoFailureToast(photoError, {
+          remove: photoAction && photoAction.type === 'remove'
+        });
+      } else {
+        showToast(t('toast_donation_updated', { id: updated.id }), 'success');
+      }
       return;
     }
-    const locationChanged = existing.pickupLocation !== fields.pickupLocation;
-    const coords = locationChanged
-      ? coordinatesForLocation(fields.pickupLocation, state.donations.indexOf(existing) + 1)
-      : { lat: existing.lat, lng: existing.lng };
-    Object.assign(existing, fields, { lat: coords.lat, lng: coords.lng });
 
-    saveDonations();
+    const response = await window.FoodBridgeAPI.donations.create(payload);
+    let donation = mapDonationRow(response.donation);
+    let photoError = null;
+
+    if (photoAction && photoAction.type === 'upload') {
+      try {
+        const photoResponse = await window.FoodBridgeAPI.donations.uploadImage(
+          donation.id,
+          photoAction.file
+        );
+        donation = mapDonationRow(photoResponse.donation);
+      } catch (error) {
+        photoError = error;
+      }
+    }
+
+    state.donations.unshift(donation);
+    markNotificationsFresh();
     resetDonationForm({ hideSuccess: true });
-    setView('donations');
     renderAll();
-    showToast(t('toast_donation_updated', { id: existing.id }), 'success');
-    return;
+    showFormSuccess(donation);
+    if (photoError) {
+      photoFailureToast(photoError, { createId: donation.id });
+    } else {
+      showToast(t('toast_donation_added', { id: donation.id }), 'success');
+    }
+  } catch (error) {
+    handleApiFormError(error, form);
+  } finally {
+    setActionBusy(submit, false);
   }
-
-  const coords = coordinatesForLocation(fields.pickupLocation, state.donations.length + 2);
-  const donation = {
-    ...fields,
-    id: nextId('FD', state.donations, 1060),
-    status: 'Available',
-    createdAt: new Date().toISOString(),
-    completedAt: null,
-    ngoId: null,
-    lat: coords.lat,
-    lng: coords.lng
-  };
-
-  state.donations.unshift(donation);
-  saveDonations();
-  markNotificationsFresh();
-  resetDonationForm({ hideSuccess: true });
-  renderAll();
-  showFormSuccess(donation);
-  showToast(t('toast_donation_added', { id: donation.id }), 'success');
 }
 
 function startEditDonation(id) {
@@ -2126,6 +2882,7 @@ function startEditDonation(id) {
   $('#pickup-location').value = donation.pickupLocation;
   $('#contact-number').value = donation.contactNumber;
   $('#food-description').value = donation.description || '';
+  showExistingPhoto(donation.imageUrl);
 
   $('#donation-form-title').textContent = t('form_edit_title');
   $('#donation-form-subtitle').textContent = t('form_edit_subtitle', {
@@ -2154,26 +2911,43 @@ function cancelEditDonation() {
   showToast(t('toast_edit_cancelled'), 'info');
 }
 
-function requestDeleteDonation(id) {
+function requestDeleteDonation(id, button) {
   const donation = donationById(id);
   if (!donation) {
     showToast(t('toast_not_found'), 'error');
+    return;
+  }
+  if (!ensureSignedIn()) return;
+  if (!donation.permissions.delete) {
+    showToast(t('toast_donation_owned'), 'error');
     return;
   }
   askConfirmation(
     t('confirm_remove_title'),
     t('confirm_remove_body', { food: donation.foodName, id: donation.id }),
     t('yes_remove'),
-    () => {
-      state.donations = state.donations.filter((item) => item.id !== id);
-      state.requests = state.requests.filter((request) => request.donationId !== id);
-      if (state.editingDonationId === id) resetDonationForm({ hideSuccess: true });
-      saveDonations();
-      saveRequests();
-      renderAll();
-      showToast(t('toast_donation_removed', { id }), 'success');
-    }
+    () => { void deleteDonation(id, button); }
   );
+}
+
+async function deleteDonation(id, button) {
+  setActionBusy(button, true);
+  try {
+    await window.FoodBridgeAPI.donations.remove(id);
+    state.donations = state.donations.filter((item) => item.id !== id);
+    state.requests = state.requests.filter((request) => request.donationId !== id);
+    if (state.editingDonationId === id) resetDonationForm({ hideSuccess: true });
+    renderAll();
+    showToast(t('toast_donation_removed', { id }), 'success');
+  } catch (error) {
+    if (error.status === 401) {
+      promptSignIn('account_signin_required');
+    } else {
+      showToast(error.message || t('toast_api_error'), 'error');
+    }
+  } finally {
+    setActionBusy(button, false);
+  }
 }
 
 /* ============================================================
@@ -2184,7 +2958,10 @@ function populateRequestOptions(preselect = {}) {
   const ngoSelect = $('#request-ngo');
   const donationSelect = $('#request-donation');
 
-  ngoSelect.innerHTML = `<option value="">${escapeHtml(t('select_ngo'))}</option>` + NGO_DATA
+  const requestableNgos = state.ngos.filter(
+    (ngo) => ngo.permissions && ngo.permissions.request
+  );
+  ngoSelect.innerHTML = `<option value="">${escapeHtml(t('select_ngo'))}</option>` + requestableNgos
     .map((ngo) => `<option value="${escapeHtml(ngo.id)}">${escapeHtml(ngo.name)}</option>`)
     .join('');
 
@@ -2193,7 +2970,13 @@ function populateRequestOptions(preselect = {}) {
     .map((donation) => `<option value="${escapeHtml(donation.id)}">${escapeHtml(donation.foodName)} — ${escapeHtml(quantityText(donation))} · ${escapeHtml(donation.pickupLocation)}</option>`)
     .join('');
 
-  const defaultNgo = preselect.ngoId || NGO_DATA.find((ngo) => state.connectedNgos.has(ngo.id))?.id || '';
+  const preferredNgo = preselect.ngoId && requestableNgos.some((ngo) => ngo.id === preselect.ngoId)
+    ? preselect.ngoId
+    : null;
+  const defaultNgo = preferredNgo
+    || requestableNgos.find((ngo) => state.connectedNgos.has(ngo.id))?.id
+    || requestableNgos[0]?.id
+    || '';
   if (defaultNgo) ngoSelect.value = defaultNgo;
   if (preselect.donationId && available.some((donation) => donation.id === preselect.donationId)) {
     donationSelect.value = preselect.donationId;
@@ -2214,8 +2997,34 @@ function openRequestModal(preselect = {}) {
   openModal('request-modal');
 }
 
-function handleRequestSubmit(event) {
+function handleActionError(error) {
+  if (!error) return;
+  if (error.status === 401) {
+    promptSignIn('account_signin_required');
+    return;
+  }
+  showToast(error.message || t('toast_api_error'), 'error');
+}
+
+function replaceDonation(row) {
+  const donation = mapDonationRow(row);
+  state.donations = state.donations.map((item) => (
+    item.id === donation.id ? donation : item
+  ));
+  return donation;
+}
+
+function replaceRequest(row) {
+  const request = mapRequestRow(row);
+  state.requests = state.requests.map((item) => (
+    item.id === request.id ? request : item
+  ));
+  return request;
+}
+
+async function handleRequestSubmit(event) {
   event.preventDefault();
+  if (!ensureSignedIn()) return;
   const form = $('#request-form');
   clearFormErrors(form);
 
@@ -2256,114 +3065,141 @@ function handleRequestSubmit(event) {
     return;
   }
 
-  const request = {
-    id: nextId('RQ', state.requests, 3006),
-    donationId: donation.id,
-    ngoId: ngo.id,
-    status: 'Pending',
-    note: note.value.trim(),
-    createdAt: new Date().toISOString()
-  };
-
-  state.requests.unshift(request);
-  saveRequests();
-  markNotificationsFresh();
-  form.reset();
-  closeModal('request-modal');
-  renderAll();
-  setView('ngos');
-  showToast(t('toast_request_sent', { ngo: ngo.name, food: donation.foodName }), 'success');
-}
-
-function approveRequest(requestId) {
-  const request = state.requests.find((item) => item.id === requestId);
-  if (!request || request.status !== 'Pending') return;
-  const donation = donationById(request.donationId);
-  const ngo = ngoById(request.ngoId);
-  if (!donation || !ngo) {
-    request.status = 'Rejected';
-    saveRequests();
+  const submit = form.querySelector('button[type="submit"]');
+  setActionBusy(submit, true);
+  try {
+    const response = await window.FoodBridgeAPI.requests.create({
+      donation_id: donation.id,
+      ngo_id: ngo.id,
+      note: note.value.trim()
+    });
+    const request = mapRequestRow(response.request);
+    state.requests.unshift(request);
+    markNotificationsFresh();
+    form.reset();
+    closeModal('request-modal');
     renderAll();
-    showToast(t('toast_connection_lost'), 'error');
-    return;
+    setView('ngos');
+    showToast(t('toast_request_sent', { ngo: ngo.name, food: donation.foodName }), 'success');
+  } catch (error) {
+    handleApiFormError(error, form);
+  } finally {
+    setActionBusy(submit, false);
   }
-  if (donation.status !== 'Available') {
-    showToast(t('toast_already_reserved'), 'error');
-    return;
-  }
-
-  request.status = 'Approved';
-  donation.status = 'Reserved';
-  donation.ngoId = ngo.id;
-  state.requests.forEach((other) => {
-    if (other.donationId === donation.id && other.id !== request.id && other.status === 'Pending') {
-      other.status = 'Rejected';
-    }
-  });
-
-  saveRequests();
-  saveDonations();
-  renderAll();
-  showToast(t('toast_request_approved', { food: donation.foodName, ngo: ngo.name }), 'success');
 }
 
-function rejectRequest(requestId) {
+async function approveRequest(requestId) {
   const request = state.requests.find((item) => item.id === requestId);
   if (!request || request.status !== 'Pending') return;
-  request.status = 'Rejected';
-  saveRequests();
-  renderAll();
-  showToast(t('toast_request_rejected'), 'info');
+  if (!ensureSignedIn()) return;
+  if (!request.permissions || !request.permissions.approve) {
+    showToast(t('toast_request_owned'), 'error');
+    return;
+  }
+
+  try {
+    const response = await window.FoodBridgeAPI.requests.approve(requestId);
+    const approved = replaceRequest(response.request);
+    const donation = replaceDonation(response.donation);
+    (response.rejected_requests || []).forEach(replaceRequest);
+    const ngo = ngoById(approved.ngoId);
+    renderAll();
+    showToast(t('toast_request_approved', {
+      food: donation.foodName,
+      ngo: ngo ? ngo.name : approved.ngoId
+    }), 'success');
+  } catch (error) {
+    handleActionError(error);
+  }
 }
 
-function collectRequest(requestId) {
+async function rejectRequest(requestId) {
+  const request = state.requests.find((item) => item.id === requestId);
+  if (!request || request.status !== 'Pending') return;
+  if (!ensureSignedIn()) return;
+  if (!request.permissions || !request.permissions.reject) {
+    showToast(t('toast_request_owned'), 'error');
+    return;
+  }
+
+  try {
+    const response = await window.FoodBridgeAPI.requests.reject(requestId);
+    replaceRequest(response.request);
+    renderAll();
+    showToast(t('toast_request_rejected'), 'info');
+  } catch (error) {
+    handleActionError(error);
+  }
+}
+
+async function collectRequest(requestId) {
   const request = state.requests.find((item) => item.id === requestId);
   if (!request || request.status !== 'Approved') return;
-  const donation = donationById(request.donationId);
-  if (!donation) return;
+  if (!ensureSignedIn()) return;
+  if (!request.permissions || !request.permissions.collect) {
+    showToast(t('toast_request_owned'), 'error');
+    return;
+  }
 
-  request.status = 'Collected';
-  donation.status = 'Collected';
-  donation.completedAt = new Date().toISOString();
-  donation.ngoId = request.ngoId;
-  saveRequests();
-  saveDonations();
-  renderAll();
-  showToast(t('toast_collected', { food: donation.foodName }), 'success');
+  try {
+    const response = await window.FoodBridgeAPI.requests.collect(requestId);
+    replaceRequest(response.request);
+    const donation = replaceDonation(response.donation);
+    renderAll();
+    showToast(t('toast_collected', { food: donation.foodName }), 'success');
+  } catch (error) {
+    handleActionError(error);
+  }
 }
 
-function collectDonation(donationId) {
+async function collectDonation(donationId) {
   const donation = donationById(donationId);
   if (!donation) return;
+  if (!ensureSignedIn()) return;
+  if (!donation.permissions || !donation.permissions.collect) {
+    showToast(t('toast_collect_reserved_only'), 'info');
+    return;
+  }
   if (donation.status !== 'Reserved') {
     showToast(t('toast_collect_reserved_only'), 'info');
     return;
   }
-  donation.status = 'Collected';
-  donation.completedAt = new Date().toISOString();
-  state.requests.forEach((request) => {
-    if (request.donationId === donation.id && request.status === 'Approved') request.status = 'Collected';
-  });
-  saveDonations();
-  saveRequests();
-  renderAll();
-  showToast(t('toast_collected', { food: donation.foodName }), 'success');
+
+  try {
+    const response = await window.FoodBridgeAPI.donations.collect(donationId);
+    const collected = replaceDonation(response.donation);
+    (response.requests || []).forEach(replaceRequest);
+    renderAll();
+    showToast(t('toast_collected', { food: collected.foodName }), 'success');
+  } catch (error) {
+    handleActionError(error);
+  }
 }
 
-function toggleNgoConnection(ngoId) {
+async function toggleNgoConnection(ngoId) {
   const ngo = ngoById(ngoId);
   if (!ngo) return;
-  if (state.connectedNgos.has(ngoId)) {
-    state.connectedNgos.delete(ngoId);
-    saveConnections();
-    renderAll();
-    showToast(t('toast_ngo_disconnected', { ngo: ngo.name }), 'info');
-  } else {
-    state.connectedNgos.add(ngoId);
-    saveConnections();
-    markNotificationsFresh();
-    renderAll();
-    showToast(t('toast_ngo_connected', { ngo: ngo.name }), 'success');
+  if (!ensureSignedIn()) return;
+  if (!state.account.user || state.account.user.role !== 'admin') {
+    showToast(t('toast_admin_only'), 'error');
+    return;
+  }
+
+  try {
+    if (state.connectedNgos.has(ngoId)) {
+      await window.FoodBridgeAPI.connections.remove(ngoId);
+      state.connectedNgos.delete(ngoId);
+      renderAll();
+      showToast(t('toast_ngo_disconnected', { ngo: ngo.name }), 'info');
+    } else {
+      await window.FoodBridgeAPI.connections.create(ngoId);
+      state.connectedNgos.add(ngoId);
+      markNotificationsFresh();
+      renderAll();
+      showToast(t('toast_ngo_connected', { ngo: ngo.name }), 'success');
+    }
+  } catch (error) {
+    handleActionError(error);
   }
 }
 
@@ -2405,44 +3241,65 @@ function validateVolunteerForm() {
   return valid;
 }
 
-function handleVolunteerSubmit(event) {
+async function handleVolunteerSubmit(event) {
   event.preventDefault();
+  if (!ensureSignedIn()) return;
   if (!validateVolunteerForm()) {
     showToast(t('toast_volunteer_error'), 'error');
     return;
   }
 
-  const volunteer = {
-    id: nextId('VOL', state.volunteers, 107),
-    name: $('#vol-name').value.trim(),
-    phone: $('#vol-phone').value.trim(),
-    area: $('#vol-area').value,
-    role: $('#vol-role').value,
-    availability: $('#vol-availability').value,
-    active: true,
-    deliveries: 0,
-    joinedAt: new Date().toISOString().slice(0, 10)
-  };
-
-  state.volunteers.push(volunteer);
-  saveVolunteers();
-  markNotificationsFresh();
-  $('#volunteer-form').reset();
-  clearFormErrors($('#volunteer-form'));
-  renderAll();
-  showToast(t('toast_volunteer_added', { name: volunteer.name.split(' ')[0] }), 'success');
+  const form = $('#volunteer-form');
+  const submit = form.querySelector('button[type="submit"]');
+  setActionBusy(submit, true);
+  try {
+    const response = await window.FoodBridgeAPI.volunteers.create({
+      name: $('#vol-name').value.trim(),
+      phone: $('#vol-phone').value.trim(),
+      area: $('#vol-area').value,
+      role: $('#vol-role').value,
+      availability: $('#vol-availability').value
+    });
+    const volunteer = mapVolunteerRow(response.volunteer);
+    state.volunteers.push(volunteer);
+    markNotificationsFresh();
+    form.reset();
+    clearFormErrors(form);
+    renderAll();
+    showToast(t('toast_volunteer_added', { name: volunteer.name.split(' ')[0] }), 'success');
+  } catch (error) {
+    handleApiFormError(error, form);
+  } finally {
+    setActionBusy(submit, false);
+  }
 }
 
-function toggleVolunteer(volunteerId) {
+async function toggleVolunteer(volunteerId) {
   const volunteer = state.volunteers.find((item) => item.id === volunteerId);
   if (!volunteer) return;
-  volunteer.active = !volunteer.active;
-  saveVolunteers();
-  renderAll();
-  showToast(t('toast_volunteer_toggle', {
-    name: volunteer.name,
-    status: t(volunteer.active ? 'vol_active_status' : 'vol_paused_status')
-  }), 'info');
+  if (!ensureSignedIn()) return;
+  if (!volunteer.permissions || !volunteer.permissions.toggle) {
+    showToast(t('toast_volunteer_owned'), 'error');
+    return;
+  }
+
+  try {
+    const response = await window.FoodBridgeAPI.volunteers.update(
+      volunteerId,
+      { active: !volunteer.active }
+    );
+    const updated = mapVolunteerRow(response.volunteer);
+    state.volunteers = state.volunteers.map((item) => (
+      item.id === updated.id ? updated : item
+    ));
+    renderAll();
+    showToast(t('toast_volunteer_toggle', {
+      name: updated.name,
+      status: t(updated.active ? 'vol_active_status' : 'vol_paused_status')
+    }), 'info');
+  } catch (error) {
+    handleActionError(error);
+  }
 }
 
 /* ============================================================
@@ -2519,35 +3376,50 @@ function handleSearchInput(value, source) {
   renderCatalogue();
 }
 
-function handleAction(action, id, ngoId) {
+function handleAction(action, id, ngoId, button) {
   switch (action) {
-    case 'request':
+    case 'request': {
+      if (!ensureSignedIn()) return;
+      const donation = id ? donationById(id) : null;
+      const canRequest = donation
+        ? Boolean(donation.permissions && donation.permissions.request)
+        : state.ngos.some((ngo) => ngo.permissions && ngo.permissions.request);
+      if (!canRequest) {
+        showToast(t('toast_ngo_request_only'), 'error');
+        return;
+      }
       openRequestModal({ donationId: id || null, ngoId: ngoId || null });
       break;
-    case 'edit':
+    }
+    case 'edit': {
+      const donation = donationById(id);
+      if (!donation) {
+        showToast(t('toast_not_found'), 'error');
+        return;
+      }
+      if (!ensureSignedIn()) return;
+      if (!donation.permissions.edit) {
+        showToast(t('toast_donation_owned'), 'error');
+        return;
+      }
       startEditDonation(id);
       break;
+    }
     case 'delete':
-      requestDeleteDonation(id);
+      requestDeleteDonation(id, button);
       break;
     case 'toggle-volunteer':
-      toggleVolunteer(id);
-      break;
+      return toggleVolunteer(id);
     case 'toggle-ngo':
-      toggleNgoConnection(id);
-      break;
+      return toggleNgoConnection(id);
     case 'approve-request':
-      approveRequest(id);
-      break;
+      return approveRequest(id);
     case 'reject-request':
-      rejectRequest(id);
-      break;
+      return rejectRequest(id);
     case 'collect-request':
-      collectRequest(id);
-      break;
+      return collectRequest(id);
     case 'collect-donation':
-      collectDonation(id);
-      break;
+      return collectDonation(id);
     case 'certificate':
       openCertificate(id);
       break;
@@ -2574,7 +3446,11 @@ function bindEvents() {
     renderNotifications();
   });
   $('#profile-chip').addEventListener('click', () => {
-    showToast(t('profile_toast'), 'info');
+    const chip = document.getElementById('profile-chip');
+    if (chip && typeof chip.focus === 'function') {
+      chip.focus({ preventScroll: true });
+    }
+    openAccountModal(state.account.user ? null : 'login');
   });
 
   /* Language and printable certificate */
@@ -2590,6 +3466,31 @@ function bindEvents() {
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
+
+    const accountMode = target.closest('[data-account-mode]');
+    if (accountMode) {
+      event.preventDefault();
+      let nextMode = accountMode.getAttribute('data-account-mode');
+      if (nextMode === 'reset' && !state.account.resetToken) nextMode = 'login';
+      state.account.mode = nextMode;
+      state.account.error = '';
+      state.account.notice = '';
+      if (nextMode !== 'reset') state.account.resetToken = '';
+      renderAccountPanel();
+      return;
+    }
+
+    if (target.closest('#account-signout')) {
+      event.preventDefault();
+      void handleAccountLogout();
+      return;
+    }
+
+    if (target.closest('#account-resend-verification')) {
+      event.preventDefault();
+      void handleAccountResendVerification();
+      return;
+    }
 
     const closer = target.closest('[data-close]');
     if (closer) {
@@ -2608,7 +3509,13 @@ function bindEvents() {
     const actionButton = target.closest('[data-action]');
     if (actionButton) {
       event.preventDefault();
-      handleAction(actionButton.dataset.action, actionButton.dataset.id, actionButton.dataset.ngoId);
+      const actionResult = handleAction(
+        actionButton.dataset.action,
+        actionButton.dataset.id,
+        actionButton.dataset.ngoId,
+        actionButton
+      );
+      trackAction(actionButton, actionResult);
       return;
     }
 
@@ -2617,10 +3524,28 @@ function bindEvents() {
     }
   });
 
+  /* Account forms are rendered dynamically, so listen at the document. */
+  document.addEventListener('submit', (event) => {
+    if (event.target.id === 'account-login-form') {
+      void handleAccountLogin(event);
+    } else if (event.target.id === 'account-register-form') {
+      void handleAccountRegister(event);
+    } else if (event.target.id === 'account-forgot-form') {
+      void handleAccountForgot(event);
+    } else if (event.target.id === 'account-reset-form') {
+      void handleAccountReset(event);
+    }
+  });
+
   /* Donation form */
   $('#donation-form').addEventListener('submit', handleDonationSubmit);
   $('#donation-form').addEventListener('input', (event) => clearFieldError(event.target));
   $('#donation-form').addEventListener('change', (event) => clearFieldError(event.target));
+  $('#food-photo').addEventListener('change', handlePhotoChange);
+  $('#photo-remove-btn').addEventListener('click', (event) => {
+    event.preventDefault();
+    removeSelectedPhoto();
+  });
   $('#clear-form-btn').addEventListener('click', (event) => {
     event.preventDefault();
     resetDonationForm();
@@ -2709,6 +3634,9 @@ function bindEvents() {
   /* Browser back/forward */
   window.addEventListener('popstate', () => {
     const view = window.location.hash.replace('#', '');
+    // Fragment navigations can fire popstate before hashchange. Leave
+    // verification and reset links for handleAuthLink to consume.
+    if (view.startsWith('verify=') || view.startsWith('reset=')) return;
     setView(PAGE_META[view] ? view : 'dashboard', { pushHash: false, scroll: false });
   });
   window.addEventListener('resize', () => {
@@ -2717,11 +3645,106 @@ function bindEvents() {
 }
 
 /* ============================================================
+   INITIAL LOAD SCREEN
+   ============================================================ */
+
+const loadScreen = (() => {
+  const root = document.getElementById('fb-loader');
+  if (!root) return { ready() {}, dismiss() {} };
+
+  const fill = document.getElementById('fb-loader-fill');
+  const percent = document.getElementById('fb-loader-percent');
+  const meter = document.getElementById('fb-loader-progress');
+  const startedAt = performance.now();
+  const reduceMotion = typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const minVisible = reduceMotion ? 800 : 1700;
+
+  document.documentElement.classList.add('fb-loading');
+
+  let progress = 5;
+  let isReady = false;
+  let finished = false;
+  let ticker = null;
+  let failsafe = null;
+
+  const render = () => {
+    const value = Math.max(0, Math.min(100, Math.round(progress)));
+    if (percent) percent.textContent = value + '%';
+    if (fill) fill.style.width = value + '%';
+    if (meter) meter.setAttribute('aria-valuenow', String(value));
+  };
+
+  const stopTicker = () => {
+    if (ticker !== null) {
+      window.clearInterval(ticker);
+      ticker = null;
+    }
+  };
+
+  const dismiss = () => {
+    if (finished) return;
+    finished = true;
+    stopTicker();
+    if (failsafe !== null) {
+      window.clearTimeout(failsafe);
+      failsafe = null;
+    }
+
+    progress = 100;
+    render();
+    document.documentElement.classList.remove('fb-loading');
+    root.classList.add('is-hiding');
+
+    const remove = () => {
+      if (root.parentNode) root.parentNode.removeChild(root);
+    };
+
+    root.addEventListener('transitionend', (event) => {
+      if (event.target === root && event.propertyName === 'opacity') remove();
+    }, { once: true });
+
+    window.setTimeout(remove, reduceMotion ? 80 : 900);
+  };
+
+  const finish = () => {
+    if (isReady || finished) return;
+    isReady = true;
+    stopTicker();
+    progress = 100;
+    render();
+
+    const elapsed = performance.now() - startedAt;
+    const remaining = Math.max(0, minVisible - elapsed);
+    window.setTimeout(dismiss, remaining + 240);
+  };
+
+  const tick = () => {
+    if (finished || isReady || progress >= 91) return;
+    progress = Math.min(91, progress + Math.max(0.45, (91 - progress) * 0.06));
+    render();
+  };
+
+  render();
+  ticker = window.setInterval(tick, 140);
+
+  // Never let the overlay trap the page if boot stalls unexpectedly.
+  failsafe = window.setTimeout(() => {
+    if (!isReady) finish();
+  }, 7000);
+
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) dismiss();
+  });
+
+  return { ready: finish, dismiss };
+})();
+
+/* ============================================================
    BOOT
    ============================================================ */
 
-function init() {
-  loadApplicationData();
+async function init() {
   state.lang = loadLanguage();
   applyLanguage(state.lang, { render: false });
   bindEvents();
@@ -2732,9 +3755,40 @@ function init() {
   $('#nearby-category').value = state.nearbyCategory;
   $('#radius-filter').value = String(state.nearbyRadius);
 
-  const requestedView = window.location.hash.replace('#', '');
-  const initialView = PAGE_META[requestedView] ? requestedView : 'dashboard';
-  setView(initialView, { pushHash: false, scroll: false });
+  try {
+    await loadApplicationData();
+  } catch (error) {
+    console.error('FoodBridge could not load application data:', error);
+    showToast(error.message || t('toast_api_error'), 'error');
+  } finally {
+    renderAll();
+    syncFilterInputs();
+    updateProfileChip();
+
+    try {
+      await handleAuthLink();
+    } catch (error) {
+      console.warn('FoodBridge could not process the account link:', error);
+      showToast(accountErrorMessage(error), 'error');
+    }
+
+    const requestedView = window.location.hash.replace('#', '');
+    const initialView = PAGE_META[requestedView] ? requestedView : 'dashboard';
+    setView(initialView, { pushHash: false, scroll: false });
+    loadScreen.ready();
+  }
 }
 
+function watchAuthLinks() {
+  window.addEventListener('hashchange', () => {
+    const hash = window.location.hash;
+    if (!hash.startsWith('#verify=') && !hash.startsWith('#reset=')) return;
+    void handleAuthLink().catch((error) => {
+      console.warn('FoodBridge could not process the account link:', error);
+      showToast(accountErrorMessage(error), 'error');
+    });
+  });
+}
+
+watchAuthLinks();
 document.addEventListener('DOMContentLoaded', init);

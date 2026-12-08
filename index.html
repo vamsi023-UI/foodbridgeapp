@@ -10,6 +10,77 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- ============ INITIAL LOAD SCREEN ============ -->
+  <div class="fb-loader" id="fb-loader" role="status" aria-label="Loading FoodBridge">
+    <div class="fb-loader__atmosphere" aria-hidden="true">
+      <span class="fb-loader__aurora fb-loader__aurora--violet"></span>
+      <span class="fb-loader__aurora fb-loader__aurora--plum"></span>
+      <span class="fb-loader__aurora fb-loader__aurora--amber"></span>
+    </div>
+
+    <div class="fb-loader__stage">
+      <div class="fb-loader__emblem">
+        <span class="fb-loader__halo" aria-hidden="true"></span>
+        <div class="fb-loader__frame">
+          <span class="fb-loader__edge" aria-hidden="true">
+            <span class="fb-loader__edge-spin"></span>
+          </span>
+          <span class="fb-loader__edge fb-loader__edge--leds" aria-hidden="true">
+            <span class="fb-loader__edge-spin fb-loader__edge-spin--leds"></span>
+          </span>
+          <span class="fb-loader__face">
+            <span class="fb-loader__vs-glow" aria-hidden="true"></span>
+            <span class="fb-loader__vs">VS</span>
+          </span>
+          <svg class="fb-loader__leds" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="fb-led-gradient" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffffff" />
+                <stop offset="0.35" stop-color="#f3e8ff" />
+                <stop offset="0.68" stop-color="#c4b5fd" />
+                <stop offset="1" stop-color="#8b5cf6" />
+              </linearGradient>
+              <filter id="fb-led-glow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="2.6" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+              <filter id="fb-led-soft" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="5" />
+              </filter>
+            </defs>
+            <circle class="fb-loader__led fb-loader__led--trail" cx="100" cy="100" r="97" pathLength="100" />
+            <circle class="fb-loader__led fb-loader__led--comet" cx="100" cy="100" r="97" pathLength="100" />
+            <circle class="fb-loader__led fb-loader__led--spark" cx="100" cy="100" r="97" pathLength="100" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="fb-loader__brand">
+        <p class="fb-loader__wordmark">FOODBRIDGE</p>
+        <p class="fb-loader__tagline">
+          <span class="fb-loader__rule" aria-hidden="true"></span>
+          <span>Connecting Food. Sharing Hope.</span>
+          <span class="fb-loader__rule" aria-hidden="true"></span>
+        </p>
+      </div>
+
+      <div class="fb-loader__loading">
+        <div class="fb-loader__orb" aria-hidden="true">
+          <span class="fb-loader__orb-ring"></span>
+          <span class="fb-loader__percent" id="fb-loader-percent">0%</span>
+        </div>
+        <div class="fb-loader__meter" id="fb-loader-progress" role="progressbar" aria-label="FoodBridge loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span class="fb-loader__meter-fill" id="fb-loader-fill"></span>
+        </div>
+        <p class="fb-loader__message">Preparing your FoodBridge experience...</p>
+      </div>
+    </div>
+  </div>
+
   <div class="sidebar-overlay" id="sidebar-overlay" hidden></div>
   <div class="app-shell">
     <!-- ============ SIDEBAR ============ -->
@@ -92,7 +163,7 @@
           </button>
           <div class="page-heading">
             <h1 id="page-title">Dashboard</h1>
-            <p id="page-welcome">Welcome back, Sharon — a little surplus can do a lot of good.</p>
+            <p id="page-welcome">Welcome to FoodBridge — a little surplus can do a lot of good.</p>
           </div>
         </div>
         <div class="topbar-tools">
@@ -125,14 +196,14 @@
                 <button class="text-btn" id="notif-clear" type="button">Clear all</button>
               </div>
               <div id="notif-list" class="notif-list"></div>
-              <p class="notif-foot">A local prototype · nothing leaves this browser.</p>
+              <p class="notif-foot">Community updates · stored securely.</p>
             </div>
           </div>
-          <button class="profile-chip" id="profile-chip" type="button" title="Signed in as Sharon Rose">
-            <span class="avatar">SR</span>
+          <button class="profile-chip" id="profile-chip" type="button" title="Open your account">
+            <span class="avatar" id="profile-avatar">FB</span>
             <span class="profile-copy">
-              <strong>Sharon Rose</strong>
-              <small>Community steward</small>
+              <strong id="profile-name">Guest</strong>
+              <small id="profile-role">Sign in</small>
             </span>
           </button>
         </div>
@@ -201,7 +272,7 @@
             <div class="impact-intro">
               <span class="eyebrow">Measured in meals, not waste</span>
               <h2 id="impact-heading">The rescue ledger</h2>
-              <p>Approximate impact from every collected donation in this browser.</p>
+              <p>Approximate impact from every collected donation.</p>
             </div>
             <div class="impact-grid">
               <div class="impact-metric">
@@ -451,6 +522,24 @@
                     <textarea id="food-description" rows="3" maxlength="240" placeholder="Ingredients, allergens, storage notes, packaging…"></textarea>
                     <span class="field-error"></span>
                   </div>
+                  <div class="form-group span-6 photo-form-group">
+                    <span class="photo-field-label" id="food-photo-label">Food Photo <span class="optional-mark">(optional)</span></span>
+                    <div class="photo-upload">
+                      <input class="photo-input" id="food-photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/jpg,image/png,image/webp" aria-labelledby="food-photo-label" aria-describedby="food-photo-hint" />
+                      <label class="photo-drop" id="photo-drop" for="food-photo">
+                        <img class="photo-preview" id="photo-preview" alt="" hidden />
+                        <span class="photo-placeholder" id="photo-placeholder">
+                          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1-1.6h6.6l1 1.6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-8Z"/><circle cx="12" cy="12.3" r="3.2"/></svg>
+                          <strong id="photo-choose-label">Choose a photo</strong>
+                          <small>Click to browse</small>
+                        </span>
+                        <span class="photo-change" id="photo-change-label" hidden>Change photo</span>
+                      </label>
+                      <button class="link-btn photo-remove" id="photo-remove-btn" type="button" hidden>Remove photo</button>
+                    </div>
+                    <span class="photo-hint" id="food-photo-hint">JPG, PNG or WebP · up to 5 MB</span>
+                    <span class="field-error" id="photo-error"></span>
+                  </div>
                 </div>
 
                 <div class="form-actions">
@@ -678,7 +767,7 @@
               </form>
               <div class="aside-note">
                 <span aria-hidden="true">✦</span>
-                <p>This is a local prototype. Volunteer details stay in your browser.</p>
+                <p>Volunteer details are stored securely and shared with the community steward.</p>
               </div>
             </aside>
           </div>
@@ -736,6 +825,17 @@
     </div>
   </div>
 
+  <!-- ============ ACCOUNT MODAL ============ -->
+  <div class="modal" id="account-modal" hidden aria-hidden="true">
+    <div class="modal-backdrop" data-close="account-modal"></div>
+    <div class="modal-card account-card" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+      <button class="modal-close icon-btn" type="button" data-close="account-modal" aria-label="Close account panel">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <div id="account-panel"></div>
+    </div>
+  </div>
+
   <!-- ============ NGO REQUEST MODAL ============ -->
   <div class="modal" id="request-modal" hidden aria-hidden="true">
     <div class="modal-backdrop" data-close="request-modal"></div>
@@ -771,7 +871,7 @@
           <button class="btn btn-primary" type="submit">Submit request</button>
         </div>
       </form>
-      <p class="modal-note">Requests are stored locally and shown to the community steward for approval.</p>
+      <p class="modal-note">Requests are stored securely and shown to the community steward for approval.</p>
     </div>
   </div>
 
@@ -836,6 +936,7 @@
 
   <div class="toast-stack" id="toast-stack" role="status" aria-live="polite" aria-atomic="false"></div>
 
+  <script src="api.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
