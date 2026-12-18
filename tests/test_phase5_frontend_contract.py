@@ -170,11 +170,16 @@ class Phase5FrontendContractTest(unittest.TestCase):
             '<p id="page-welcome">Welcome to FoodBridge', self.html
         )
 
-        certificate_start = self.html.index('id="certificate-modal"')
-        self.assertNotIn("Sharon", self.html[:certificate_start])
+        # Creator credits are presentation-only; the guest profile placeholders
+        # checked above must remain neutral before boot. Sharon Rose appears in
+        # script copy only for the certificate and account creator credit rows.
         for line in self.script.splitlines():
             if "Sharon" in line:
-                self.assertIn('"cert_signature"', line)
+                self.assertTrue(
+                    '"cert_signature"' in line
+                    or '"account_creator_credit"' in line,
+                    line,
+                )
 
         self.assertIn(
             "const firstName = state.account.user && "
@@ -230,10 +235,26 @@ class Phase5FrontendContractTest(unittest.TestCase):
         for method in ("POST", "PATCH", "DELETE"):
             self.assertIn(f"method: '{method}'", self.api)
 
-        self.assertIn("credentials: 'same-origin'", self.api)
+        self.assertIn("credentials: 'include'", self.api)
+        self.assertNotIn("credentials: 'same-origin'", self.api)
         self.assertIn("headers['X-CSRFToken']", self.api)
         self.assertIn("CSRF_TOKEN_INVALID", self.api)
         self.assertIn("NETWORK_ERROR", self.api)
+
+    def test_api_client_supports_cross_origin_backend_configuration(self):
+        self.assertIn('name="foodbridge-api-base"', self.html)
+        self.assertIn('content=""', self.html)
+        self.assertIn("window.FOODBRIDGE_CONFIG", self.api)
+        self.assertIn("apiBaseUrl", self.api)
+        self.assertIn('meta[name="foodbridge-api-base"]', self.api)
+        for marker in (
+            "API_NOT_CONFIGURED",
+            "API_CONFIG_INVALID",
+            "API_NOT_FOUND",
+            "isGitHubPagesHost",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.api)
 
     def test_frontend_uses_api_for_every_domain_action(self):
         for call in (

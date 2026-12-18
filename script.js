@@ -401,10 +401,13 @@ const I18N_ROWS = {
   "account_sign_in_title": ["Welcome back", "తిరిగి స్వాగతం", "ಮತ್ತೆ ಸ್ವಾಗತ", "மீண்டும் வருக", "फिर से स्वागत है"],
   "account_sign_in_lead": ["Sign in to donate, request food, or manage your volunteer profile.", "విరాళం ఇవ్వడానికి, ఆహారం అభ్యర్థించడానికి లేదా మీ వాలంటీర్ ప్రొఫైల్ నిర్వహించడానికి సైన్ ఇన్ చేయండి.", "ದಾನ ಮಾಡಲು, ಆಹಾರ ವಿನಂತಿಸಲು ಅಥವಾ ನಿಮ್ಮ ಸ್ವಯಂಸೇವಕ ಪ್ರೊಫೈಲ್ ನಿರ್ವಹಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ.", "நன்கொடை வழங்க, உணவைக் கோர அல்லது உங்கள் தன்னார்வலர் சுயவிவரத்தை நிர்வகிக்க உள்நுழையவும்.", "दान करने, भोजन का अनुरोध करने या अपनी स्वयंसेवक प्रोफ़ाइल प्रबंधित करने के लिए साइन इन करें।"],
   "account_sign_in_action": ["Sign in", "సైన్ ఇన్", "ಸೈನ್ ಇನ್", "உள்நுழை", "साइन इन"],
+  "account_signing_in": ["Signing in…", "సైన్ ఇన్ అవుతోంది…", "ಸೈನ್ ಇನ್ ಆಗುತ್ತಿದೆ…", "உள்நுழைகிறது…", "साइन इन हो रहा है…"],
   "account_switch_register": ["New here? Create an account", "కొత్తగా వచ్చారా? ఖాతా సృష్టించండి", "ಹೊಸಬರೇ? ಖಾತೆ ರಚಿಸಿ", "புதியவரா? கணக்கை உருவாக்கவும்", "नए हैं? खाता बनाएँ"],
   "account_register_title": ["Create your account", "మీ ఖాతా సృష్టించండి", "ನಿಮ್ಮ ಖಾತೆ ರಚಿಸಿ", "உங்கள் கணக்கை உருவாக்கவும்", "अपना खाता बनाएँ"],
   "account_register_lead": ["Join the community bridge between surplus food and neighbours who need it.", "మిగిలిన ఆహారాన్ని అవసరమైన పొరుగువారితో కలిపే సామాజిక వారధిలో చేరండి.", "ಹೆಚ್ಚುವರಿ ಆಹಾರ ಮತ್ತು ಅದರ ಅಗತ್ಯವಿರುವ ನೆರೆಹೊರೆಯವರ ನಡುವಿನ ಸಮುದಾಯ ಸೇತುವೆಗೆ ಸೇರಿ.", "மிச்சமான உணவையும் அதைத் தேவைப்படும் அண்டை வீட்டாரையும் இணைக்கும் சமூகப் பாலத்தில் சேருங்கள்.", "अतिरिक्त भोजन और उसकी आवश्यकता वाले पड़ोसियों के बीच सामुदायिक पुल से जुड़ें।"],
   "account_register_action": ["Create account", "ఖాతా సృష్టించండి", "ಖಾತೆ ರಚಿಸಿ", "கணக்கை உருவாக்கு", "खाता बनाएँ"],
+  "account_creating_account": ["Creating account…", "ఖాతా సృష్టించబడుతోంది…", "ಖಾತೆ ರಚಿಸಲಾಗುತ್ತಿದೆ…", "கணக்கு உருவாக்கப்படுகிறது…", "खाता बनाया जा रहा है…"],
+  "account_creator_credit": ["Created & Developed by Sharon Rose", "శరోన్ రోజ్ ద్వారా సృష్టించబడింది & అభివృద్ధి చేయబడింది", "ಶರೋನ್ ರೋಸ್ ಅವರಿಂದ ರಚಿಸಲಾಗಿದೆ & ಅಭಿವೃದ್ಧಿಪಡಿಸಲಾಗಿದೆ", "ஷரோன் ரோஸால் உருவாக்கப்பட்டு வளர்க்கப்பட்டது", "शेरोन रोज़ द्वारा निर्मित & विकसित"],
   "account_switch_login": ["Already have an account? Sign in", "ఇప్పటికే ఖాతా ఉందా? సైన్ ఇన్ చేయండి", "ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ಸೈನ್ ಇನ್ ಮಾಡಿ", "ஏற்கனவே கணக்கு உள்ளதா? உள்நுழையவும்", "पहले से खाता है? साइन इन करें"],
   "account_full_name": ["Full name", "పూర్తి పేరు", "ಪೂರ್ಣ ಹೆಸರು", "முழுப் பெயர்", "पूरा नाम"],
   "account_email": ["Email", "ఇమెయిల్", "ಇಮೇಲ್", "மின்னஞ்சல்", "ईमेल"],
@@ -654,6 +657,18 @@ function setAccountBusy(form, busy) {
   $$('button, input, select', form).forEach((element) => {
     element.disabled = busy;
   });
+  $$('button[type="submit"]', form).forEach((button) => {
+    if (busy) {
+      if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent;
+      if (button.dataset.busyLabel) button.textContent = button.dataset.busyLabel;
+      button.classList.add('is-loading');
+      button.setAttribute('aria-busy', 'true');
+    } else {
+      if (button.dataset.idleLabel) button.textContent = button.dataset.idleLabel;
+      button.classList.remove('is-loading');
+      button.removeAttribute('aria-busy');
+    }
+  });
 }
 
 function renderAccountPanel() {
@@ -665,6 +680,7 @@ function renderAccountPanel() {
   const noticeBox = state.account.notice
     ? `<p class="account-notice" role="status">${escapeHtml(state.account.notice)}</p>`
     : '';
+  const creatorCredit = `<p class="account-creator-credit">${escapeHtml(t('account_creator_credit'))}</p>`;
 
   if (user) {
     const managedNgo = user.role === 'ngo'
@@ -746,12 +762,13 @@ function renderAccountPanel() {
         </div>
         ${errorBox}
         <div class="form-actions">
-          <button class="btn btn-primary" type="submit">${escapeHtml(t('account_register_action'))}</button>
+          <button class="btn btn-primary" type="submit" data-busy-label="${escapeHtml(t('account_creating_account'))}">${escapeHtml(t('account_register_action'))}</button>
         </div>
       </form>
       <p class="modal-note">${escapeHtml(t('account_ngo_note'))}</p>
       <p class="modal-note">${escapeHtml(t('account_volunteer_note'))}</p>
-      <button class="text-btn account-switch" type="button" data-account-mode="login">${escapeHtml(t('account_switch_login'))}</button>`;
+      <button class="text-btn account-switch" type="button" data-account-mode="login">${escapeHtml(t('account_switch_login'))}</button>
+      ${creatorCredit}`;
     return;
   }
 
@@ -821,11 +838,12 @@ function renderAccountPanel() {
       ${noticeBox}
       ${errorBox}
       <div class="form-actions">
-        <button class="btn btn-primary" type="submit">${escapeHtml(t('account_sign_in_action'))}</button>
+        <button class="btn btn-primary" type="submit" data-busy-label="${escapeHtml(t('account_signing_in'))}">${escapeHtml(t('account_sign_in_action'))}</button>
       </div>
     </form>
     <button class="text-btn account-switch" type="button" data-account-mode="forgot">${escapeHtml(t('account_forgot_password'))}</button>
-    <button class="text-btn account-switch" type="button" data-account-mode="register">${escapeHtml(t('account_switch_register'))}</button>`;
+    <button class="text-btn account-switch" type="button" data-account-mode="register">${escapeHtml(t('account_switch_register'))}</button>
+    ${creatorCredit}`;
 }
 
 function openAccountModal(mode) {
@@ -2412,6 +2430,11 @@ function clearFormErrors(form) {
   $$('.form-group', form).forEach((group) => group.classList.remove('has-error'));
   $$('.field-error', form).forEach((error) => { error.textContent = ''; });
   $$('[aria-invalid]', form).forEach((field) => field.removeAttribute('aria-invalid'));
+  const accountError = form.querySelector('.account-error');
+  if (accountError) {
+    accountError.textContent = '';
+    accountError.hidden = true;
+  }
 }
 
 function focusFirstInvalid(form) {

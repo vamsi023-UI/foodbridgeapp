@@ -35,6 +35,8 @@ NEW_TRANSLATION_KEYS = (
     "account_welcome_verify",
     "account_verify_reminder",
     "account_rate_limited",
+    "account_signing_in",
+    "account_creating_account",
 )
 
 
@@ -143,6 +145,29 @@ class Phase6FrontendAuthContractTest(unittest.TestCase):
         login_template = self.script[login_start : self.script.index("`;", login_start)]
         self.assertEqual(login_template.count("${noticeBox}"), 1)
         self.assertEqual(login_template.count("${errorBox}"), 1)
+
+    def test_login_and_register_show_loading_indicators(self):
+        for marker in (
+            "data-busy-label=\"${escapeHtml(t('account_signing_in'))}\"",
+            "data-busy-label=\"${escapeHtml(t('account_creating_account'))}\"",
+            "button.dataset.busyLabel",
+            "button.textContent = button.dataset.idleLabel",
+            "button.classList.add('is-loading')",
+            "button.setAttribute('aria-busy', 'true')",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.script)
+
+        self.assertIn(".btn.is-loading", self.styles)
+        self.assertIn("fb-button-spin", self.styles)
+
+    def test_account_form_errors_clear_before_retry(self):
+        start = self.script.index("function clearFormErrors(form)")
+        end = self.script.index("\n}", start) + 2
+        body = self.script[start:end]
+        self.assertIn("form.querySelector('.account-error')", body)
+        self.assertIn("accountError.textContent = ''", body)
+        self.assertIn("accountError.hidden = true", body)
 
     def test_email_links_use_fragments_and_are_removed_before_use(self):
         # Verification/reset links carry the token in the fragment, which is

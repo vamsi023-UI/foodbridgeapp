@@ -21,6 +21,7 @@ from .cli import register_cli
 from .config import CONFIG_MAP, MYSQL_ENGINE_OPTIONS, PROJECT_ROOT, get_config
 from .errors import register_error_handlers
 from .extensions import csrf, db, login_manager, migrate
+from .security.cors import normalize_allowed_origins, register_cors
 from .media import (
     CACHE_CONTROL,
     HARD_MAX_UPLOAD_BYTES,
@@ -121,6 +122,17 @@ def _apply_runtime_config(app: Flask, config_name: str) -> None:
     elif not base_url:
         base_url = "http://127.0.0.1:5000"
     app.config["APP_BASE_URL"] = base_url
+
+    # Credentialed cross-origin API calls are restricted to exact, validated
+    # frontend origins. Wildcards are never accepted.
+    try:
+        allowed_origins = normalize_allowed_origins(
+            app.config.get("CORS_ALLOWED_ORIGINS"),
+            require_https=config_name == "production",
+        )
+    except ValueError as error:
+        raise RuntimeError(str(error)) from None
+    app.config["CORS_ALLOWED_ORIGINS"] = allowed_origins
 
     # Validate messaging configuration early instead of failing on the first
     # registration or password-reset request.
@@ -385,6 +397,7 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(auth_bp)
     app.register_blueprint(domain_bp)
     register_error_handlers(app)
+    register_cors(app)
     _register_frontend_routes(app)
     _register_security_headers(app)
 

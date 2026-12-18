@@ -37,6 +37,13 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
+def _env_csv(name: str) -> tuple[str, ...]:
+    """Read a comma-separated environment variable as a tuple of entries."""
+
+    raw = os.getenv(name, "")
+    return tuple(part.strip() for part in raw.split(",") if part.strip())
+
+
 MYSQL_ENGINE_OPTIONS = {
     "pool_pre_ping": True,
     "pool_recycle": 280,
@@ -85,6 +92,10 @@ class BaseConfig:
     )
     # Only enable when a trusted reverse proxy overwrites X-Forwarded-For.
     TRUST_PROXY_HEADERS = _env_bool("TRUST_PROXY_HEADERS", False)
+    # Exact frontend origins allowed to make credentialed cross-origin API
+    # requests. Production sets the known GitHub Pages origin by default and
+    # can override it with CORS_ALLOWED_ORIGINS.
+    CORS_ALLOWED_ORIGINS = _env_csv("CORS_ALLOWED_ORIGINS")
 
     # Single-use email verification and password-reset links.
     EMAIL_VERIFICATION_TOKEN_TTL_SECONDS = _env_int(
@@ -274,8 +285,22 @@ class ProductionConfig(BaseConfig):
         os.getenv("DATABASE_URL")
     )
     APP_BASE_URL = os.getenv("APP_BASE_URL")
+    CORS_ALLOWED_ORIGINS = _env_csv("CORS_ALLOWED_ORIGINS") or (
+        "https://vamsi023-ui.github.io",
+    )
+    # The production frontend is served from GitHub Pages on a different
+    # origin. Flask-WTF's default strict Referer check compares the Referer
+    # with this API host and would reject every HTTPS cross-origin write. CSRF
+    # tokens remain mandatory, and app.security.cors rejects foreign Origins.
+    WTF_CSRF_SSL_STRICT = False
     SESSION_COOKIE_SECURE = True
+    # The static frontend runs on GitHub Pages, a different site from the
+    # alwaysdata backend. Cross-site XHR needs SameSite=None and Secure; the
+    # Partitioned attribute keeps the session usable where CHIPS is supported.
+    SESSION_COOKIE_SAMESITE = "None"
+    SESSION_COOKIE_PARTITIONED = True
     REMEMBER_COOKIE_SECURE = True
+    REMEMBER_COOKIE_SAMESITE = "None"
     PREFERRED_URL_SCHEME = "https"
     # Production sends real email unless explicitly suppressed for an
     # isolated staging environment.

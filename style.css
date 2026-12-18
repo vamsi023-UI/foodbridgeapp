@@ -597,6 +597,20 @@ form[aria-busy="true"] button {
   cursor: progress;
   transform: none;
 }
+.btn.is-loading { pointer-events: none; }
+.btn.is-loading::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: fb-button-spin 0.75s linear infinite;
+}
+@keyframes fb-button-spin {
+  to { transform: rotate(360deg); }
+}
 .full-width { width: 100%; }
 
 .link-btn, .text-btn {
@@ -699,6 +713,121 @@ form[aria-busy="true"] button {
 .quick-action small { margin-top: 2px; color: var(--muted); font-size: 0.62rem; line-height: 1.35; }
 .quick-arrow { margin-left: auto; flex: 0 0 auto; color: var(--gold); opacity: 0.65; transition: transform 0.2s ease, opacity 0.2s ease; }
 .quick-action:hover .quick-arrow { transform: translateX(3px); opacity: 1; }
+
+/* ============ ABOUT THE CREATOR ============ */
+
+.about-panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 26px;
+  margin-top: 22px;
+  padding: 26px 28px;
+}
+.about-crest {
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  width: 112px;
+  height: 112px;
+  padding: 13px;
+  color: rgba(122, 90, 48, 0.72);
+  font-family: var(--serif);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  border: 1px solid rgba(179, 141, 84, 0.55);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 4px var(--paper),
+    inset 0 0 0 5px rgba(179, 141, 84, 0.35),
+    0 0 0 1px rgba(179, 141, 84, 0.16),
+    0 14px 26px -20px rgba(55, 40, 24, 0.55);
+  transform: rotate(-4deg);
+}
+.about-crest span { font-size: 0.4rem; line-height: 1.25; }
+.about-crest strong {
+  color: var(--olive-deep);
+  font-size: 1.55rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+.about-copy { min-width: 0; }
+.about-copy h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.48rem;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.about-copy .about-role {
+  display: inline-block;
+  margin: 7px 0 10px;
+  padding: 3px 11px;
+  color: var(--olive-deep);
+  font-family: var(--serif);
+  font-size: 0.72rem;
+  font-style: italic;
+  letter-spacing: 0.035em;
+  background: rgba(132, 151, 122, 0.13);
+  border: 1px solid rgba(101, 120, 91, 0.22);
+  border-radius: 999px;
+}
+.about-copy p {
+  max-width: 720px;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.65;
+}
+.about-copy .about-note {
+  color: var(--ink-soft);
+  font-family: var(--serif);
+  font-size: 0.74rem;
+  font-style: italic;
+}
+.about-signature {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  width: fit-content;
+  margin-top: 13px;
+  padding-top: 10px;
+  border-top: 1px dotted rgba(62, 48, 33, 0.22);
+}
+.about-signature__rule {
+  width: 38px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(179, 141, 84, 0.65));
+}
+.about-signature strong {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 0.88rem;
+  font-style: italic;
+  font-weight: 600;
+}
+.about-signature small {
+  color: var(--muted);
+  font-size: 0.56rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+@media (max-width: 640px) {
+  .about-panel { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 22px 18px; }
+  .about-crest { justify-self: center; width: 92px; height: 92px; padding: 10px; }
+  .about-crest strong { font-size: 1.28rem; }
+  .about-copy h2 { font-size: 1.35rem; }
+}
+@media (max-width: 480px) {
+  .about-panel { padding: 20px 15px; }
+  .about-crest { width: 84px; height: 84px; }
+  .about-copy p { font-size: 0.73rem; }
+  .about-signature { width: 100%; }
+}
 
 /* ============ DONATION CARDS & CATALOGUE ============ */
 
@@ -1791,16 +1920,35 @@ form[aria-busy="true"] button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px 22px;
   flex-wrap: wrap;
   margin: 0 32px;
-  padding: 16px 0 22px;
-  color: #a3927b;
-  font-size: 0.6rem;
-  letter-spacing: 0.03em;
+  padding: 18px 0 24px;
+  color: #8c7a63;
+  font-size: 0.62rem;
+  letter-spacing: 0.035em;
   border-top: 1px solid var(--line);
 }
-.app-footer span:last-child { font-family: var(--serif); font-style: italic; font-size: 0.7rem; }
+.app-footer__credit {
+  margin: 0;
+  color: var(--ink-soft);
+  font-family: var(--serif);
+  font-size: 0.78rem;
+  letter-spacing: 0.015em;
+}
+.app-footer__credit strong {
+  color: var(--olive-deep);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+.app-footer__pipe { margin: 0 4px; color: var(--gold); font-weight: 400; }
+.app-footer__motto {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--serif);
+  font-size: 0.7rem;
+  font-style: italic;
+}
 
 /* ============ MODALS ============ */
 
@@ -1925,6 +2073,31 @@ form[aria-busy="true"] button {
   background: rgba(179, 141, 84, 0.1);
   border-left-color: var(--gold);
 }
+.account-creator-credit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding-top: 12px;
+  color: #8b7b65;
+  font-family: var(--serif);
+  font-size: 0.64rem;
+  font-style: italic;
+  letter-spacing: 0.045em;
+  line-height: 1.45;
+  text-align: center;
+  border-top: 1px dotted rgba(62, 48, 33, 0.2);
+}
+.account-creator-credit::before,
+.account-creator-credit::after {
+  content: "";
+  flex: 1 1 22px;
+  max-width: 46px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(179, 141, 84, 0.5));
+}
+.account-creator-credit::after { transform: scaleX(-1); }
 
 .confirm-card { width: min(420px, 100%); padding: 32px 30px 26px; text-align: center; }
 .confirm-mark {
@@ -2119,8 +2292,8 @@ form[aria-busy="true"] button {
   .request-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .request-actions { grid-column: auto; }
   .volunteer-actions { flex-direction: row; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
-  .app-footer { margin: 0 16px; justify-content: center; text-align: center; gap: 4px; }
-  .app-footer span:last-child { flex-basis: 100%; }
+  .app-footer { margin: 0 16px; justify-content: center; text-align: center; gap: 6px; }
+  .app-footer__motto { flex-basis: 100%; }
   .toast-stack { right: 14px; bottom: 14px; }
   .notif-panel { position: fixed; top: 76px; right: 14px; left: 14px; width: auto; }
   .modal { padding: 12px; }
@@ -2173,7 +2346,9 @@ form[aria-busy="true"] button {
   .ngo-actions .btn { flex: 1; }
   .request-actions .btn { flex: 1; }
   .tracking-row .track-cell:nth-child(2) { display: none; }
-  .app-footer { font-size: 0.55rem; }
+  .app-footer { font-size: 0.58rem; }
+  .app-footer__credit { font-size: 0.72rem; line-height: 1.5; }
+  .app-footer__motto { font-size: 0.64rem; }
   .notif-panel { top: 70px; }
 }
 
@@ -2377,6 +2552,7 @@ body::before { opacity: 0.46; }
 }
 .dashboard-recent::before,
 .quick-panel::before,
+.about-panel::before,
 .requests-panel::before,
 .tracking-panel::before,
 .form-panel::before,
@@ -3374,6 +3550,38 @@ html:is([lang="te"], [lang="kn"], [lang="ta"], [lang="hi"]) .lang-switch select 
   transform: scaleX(-1);
 }
 
+.fb-loader__credit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 1px 0 0;
+  color: rgba(228, 217, 247, 0.62);
+  font-family: var(--serif);
+  font-size: clamp(0.62rem, 1.55vmin, 0.72rem);
+  font-style: italic;
+  letter-spacing: 0.055em;
+  line-height: 1.4;
+}
+
+.fb-loader__credit strong {
+  color: #f1e7ff;
+  font-weight: 600;
+  letter-spacing: 0.075em;
+  text-shadow: 0 0 12px rgba(196, 181, 253, 0.38);
+}
+
+.fb-loader__credit-rule {
+  width: clamp(16px, 4vw, 28px);
+  height: 1px;
+  flex: 0 0 auto;
+  background: linear-gradient(90deg, transparent, rgba(196, 181, 253, 0.5));
+}
+
+.fb-loader__credit-rule:last-child {
+  transform: scaleX(-1);
+}
+
 .fb-loader__loading {
   display: flex;
   flex-direction: column;
@@ -3553,6 +3761,11 @@ html.fb-loading body {
     margin-top: 20px;
   }
 
+  .fb-loader__credit {
+    gap: 6px;
+    font-size: 0.6rem;
+  }
+
   .fb-loader__loading {
     gap: 11px;
     margin-top: 24px;
@@ -3569,7 +3782,16 @@ html.fb-loading body {
   }
 
   .fb-loader__brand {
+    gap: 6px;
     margin-top: 16px;
+  }
+
+  .fb-loader__credit {
+    font-size: 0.58rem;
+  }
+
+  .fb-loader__credit-rule {
+    width: 14px;
   }
 
   .fb-loader__loading {

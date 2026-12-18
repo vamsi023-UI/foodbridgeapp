@@ -794,6 +794,59 @@ class ProductionEmailConfigTest(unittest.TestCase):
         )
         self.assertEqual(app.config["APP_BASE_URL"], "https://foodbridge.example")
         self.assertFalse(app.config["MAIL_SUPPRESS_SEND"])
+        self.assertEqual(
+            app.config["CORS_ALLOWED_ORIGINS"],
+            ("https://vamsi023-ui.github.io",),
+        )
+        self.assertEqual(app.config["SESSION_COOKIE_SAMESITE"], "None")
+        self.assertTrue(app.config["SESSION_COOKIE_SECURE"])
+        self.assertTrue(app.config["SESSION_COOKIE_PARTITIONED"])
+        self.assertEqual(app.config["REMEMBER_COOKIE_SAMESITE"], "None")
+        self.assertTrue(app.config["REMEMBER_COOKIE_SECURE"])
+        self.assertFalse(app.config["WTF_CSRF_SSL_STRICT"])
+
+    def test_production_default_origin_can_preflight(self):
+        app = self._create()
+        response = app.test_client().options(
+            "/api/v1/auth/login",
+            base_url="https://api.example",
+            headers={
+                "Origin": "https://vamsi023-ui.github.io",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type, x-csrftoken",
+            },
+        )
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(
+            response.headers["Access-Control-Allow-Origin"],
+            "https://vamsi023-ui.github.io",
+        )
+        self.assertEqual(
+            response.headers["Access-Control-Allow-Credentials"], "true"
+        )
+
+    def test_production_accepts_exact_cors_origin_override(self):
+        app = self._create(
+            CORS_ALLOWED_ORIGINS=(
+                "https://vamsi023-ui.github.io",
+                "https://frontend.example",
+            )
+        )
+        self.assertEqual(
+            app.config["CORS_ALLOWED_ORIGINS"],
+            ("https://vamsi023-ui.github.io", "https://frontend.example"),
+        )
+
+    def test_production_rejects_wildcard_or_insecure_cors_origin(self):
+        for value in (
+            "*",
+            "http://vamsi023-ui.github.io",
+            "https://vamsi023-ui.github.io/foodbridgeapp",
+            "https://vamsi023-ui.github.io, *",
+        ):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(RuntimeError, "CORS_ALLOWED_ORIGINS"):
+                    self._create(CORS_ALLOWED_ORIGINS=value)
 
 
 if __name__ == "__main__":

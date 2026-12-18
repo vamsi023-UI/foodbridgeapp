@@ -2,13 +2,15 @@
 
 **Vintage Edition · A VTU Community Project**
 
+**Original Creator & Lead Developer: Sharon Rose**
+
 FoodBridge is a responsive community food-rescue web app that connects food donors, NGOs, and volunteers. Surplus food can be listed, requested, reserved, collected, and tracked so that good food reaches a shared table instead of being wasted. The interface can be read in **English, Telugu, Kannada, Tamil, or Hindi**, and every collected donation unlocks a printable **Certificate of Rescue**.
 
-The application is now **database-backed**. The existing HTML, CSS, and vanilla JavaScript interface is served by a Flask application, and domain data is stored in MySQL through SQLAlchemy. Public visitors can browse the catalogue, nearby food, NGO partners, the volunteer roster, and the request board. Signing in is required for donations, requests, connections, and volunteer changes.
+The application is now **database-backed**. The existing HTML, CSS, and vanilla JavaScript interface loads domain data from a Flask REST API and stores it in MySQL through SQLAlchemy. For local development Flask serves the frontend; for deployment the same static files can be published on GitHub Pages and call the separately deployed HTTPS Flask backend with credentialed exact-origin CORS and a configured API base URL. Public visitors can browse the catalogue, nearby food, NGO partners, the volunteer roster, and the request board. Signing in is required for donations, requests, connections, and volunteer changes.
 
 Phase 5 completed the frontend/backend integration and added dynamic account greetings, action-level loading states, authentication-transition resilience, and partial-refresh preservation. The verified implementation record is in [docs/PHASE5.md](docs/PHASE5.md).
 
-Phase 6 Stage 1 adds email verification, forgot/reset password, single-use hashed tokens, database-backed login throttling, session revocation, and SMTP delivery with a safe development outbox. Stage 3 adds best-effort workflow emails for donations and food requests. All **198 automated tests** and the **145-check browser regression** pass. Stage 5 has a tested free-deployment runbook for alwaysdata Free (Python WSGI + MariaDB), including a 46/46 production-configuration smoke test, but no hosting account exists and nothing is deployed. Cloud food photos, scheduled pickup reminders, optimization, and the live launch remain staged behind provider approval and connection details. See [docs/PHASE6.md](docs/PHASE6.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Phase 6 Stage 1 adds email verification, forgot/reset password, single-use hashed tokens, database-backed login throttling, session revocation, and SMTP delivery with a safe development outbox. Stage 3 adds best-effort workflow emails for donations and food requests. All **222 automated tests** and the **145-check browser regression** pass. The static GitHub Pages frontend can now call a separately deployed HTTPS Flask API: `api.js` resolves the backend URL from `index.html`'s `foodbridge-api-base` meta tag, sends credentialed requests, and fails with clear configuration or network messages, while the backend enforces exact-origin CORS, Origin checks, and cross-site secure cookies. Stage 5 has a tested free-deployment runbook for alwaysdata Free (Python WSGI + MariaDB), including a 46/46 production-configuration smoke test, but no hosting account or live backend exists yet and the `foodbridge-api-base` value is intentionally empty until the owner deploys one. Cloud food photos, scheduled pickup reminders, optimization, and the live launch remain staged behind provider approval and connection details. See [docs/PHASE6.md](docs/PHASE6.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ---
 
@@ -18,6 +20,7 @@ Phase 6 Stage 1 adds email verification, forgot/reset password, single-use hashe
 |---|---|
 | Project title | FoodBridge — Food Waste & Donation Platform |
 | Application name | FoodBridge |
+| Original creator & lead developer | Sharon Rose |
 | Edition | Vintage Edition |
 | Project type | Full-stack community web application |
 | Front end | HTML5, CSS3, vanilla JavaScript (ES6+) |
@@ -26,7 +29,7 @@ Phase 6 Stage 1 adds email verification, forgot/reset password, single-use hashe
 | Authentication | Flask-Login sessions, Flask-WTF CSRF, email verification, password reset, database-backed throttling |
 | Email delivery | SMTP through Python `smtplib`; authentication and workflow emails; development outbox when suppressed |
 | External APIs | None required at runtime; cloud storage and production email provider credentials are pending approval |
-| Deployment entry point | `wsgi.py` (`app` and `application`) for a WSGI server |
+| Deployment entry point | `wsgi.py` (`app` and `application`) for a WSGI server; static frontend on GitHub Pages calling the HTTPS API |
 
 ---
 
@@ -170,6 +173,7 @@ Large quantities of safe, edible food are thrown away every day by households, r
 - Responsive layout for desktop, tablet, and mobile.
 - No console errors on first load.
 - All names, food, NGO, and volunteer sample data remain in English; UI chrome is translated.
+- Creator showcase: a professional footer credit across every view, an About section on the dashboard, a subtle credit on sign-in and registration, and a styled credit on the VS loading screen for **Sharon Rose — Creator & Lead Developer**. No external or portfolio links are included.
 
 ---
 
@@ -201,30 +205,51 @@ Large quantities of safe, edible food are thrown away every day by households, r
 
 ```text
 Browser
-  index.html + style.css
-  script.js   (state, rendering, validation, interactions)
-  api.js      (fetch, cookies, CSRF, JSON envelopes, errors)
-        |
-        |  /api/v1
-        v
-Flask application
-  auth blueprint (sessions, verification, reset, throttling)
-  domain blueprint
-  CLI commands
-  Flask-Login + Flask-WTF
-  token/throttle services + SMTP client
-        |
-        v
-SQLAlchemy models and migrations
-        |
-        v
-MySQL 8  (or SQLite for local development and tests)
-        |
-        +--> SMTP provider (production)
-             instance/outbox (development when mail is suppressed)
+  GitHub Pages static frontend (https://vamsi023-ui.github.io/foodbridgeapp/)
+  or Flask-served frontend during local development
+    index.html + style.css
+    script.js   (state, rendering, validation, interactions)
+    api.js      (fetch, credentialed cookies, CSRF, JSON envelopes, errors)
+          |
+          |  HTTPS /api/v1  (credentialed cross-origin requests from Pages)
+          v
+  Flask REST API (separate HTTPS origin, e.g. alwaysdata)
+    exact-origin CORS allowlist + Origin check
+    auth blueprint (sessions, verification, reset, throttling)
+    domain blueprint
+    CLI commands
+    Flask-Login + Flask-WTF
+    token/throttle services + SMTP client
+          |
+          v
+  SQLAlchemy models and migrations
+          |
+          v
+  MySQL 8 / MariaDB  (SQLite for local development and tests)
+          |
+          +--> SMTP provider (production)
+               instance/outbox (development when mail is suppressed)
 ```
 
-- The existing frontend is served by Flask from the project root. No CORS layer or separate frontend server is required.
+- **Deployment shape:** the static frontend is published from this repository on
+  GitHub Pages, and the Flask REST backend runs separately over HTTPS (target:
+  alwaysdata Free). During local development Flask can still serve the frontend
+  from the project root.
+- **API address:** `index.html` declares
+  `<meta name="foodbridge-api-base" content="...">`. Set it to the deployed
+  HTTPS backend origin (for example `https://<account>.alwaysdata.net`; `/api/v1`
+  is appended automatically if no path is given). Optional runtime override:
+  `window.FOODBRIDGE_CONFIG = { apiBaseUrl: 'https://...' }`. Leave it empty
+  when Flask serves the page directly; local development falls back to
+  `/api/v1`. On a `*.github.io` host an empty or invalid value fails with a
+  clear configuration message instead of a generic 404.
+- **Cross-origin rules:** `api.js` sends `credentials: 'include'`. Production
+  sets `CORS_ALLOWED_ORIGINS` (default `https://vamsi023-ui.github.io`) to exact
+  origins only - wildcards, paths, credentials, queries, and fragments are
+  rejected at startup. State-changing API requests must pass both the CSRF
+  token check and the exact-origin check; production disables Flask-WTF's
+  same-origin `Referer` comparison because the valid frontend `Referer` is on a
+  different host.
 - `index.html` loads `api.js` before `script.js`.
 - Public reads are available without an account. Domain writes require a signed-in session and a CSRF token.
 - The frontend uses permission flags to show or hide actions, but the backend checks every write independently.
@@ -245,7 +270,7 @@ FoodBridge/
 ├── index.html            # Screens, forms, modals, and shared markup
 ├── style.css             # Vintage theme, components, responsive rules
 ├── script.js             # State, rendering, API integration, interactions
-├── api.js                # Same-origin frontend API client
+├── api.js                # Configurable same-origin/cross-origin API client
 ├── run.py                # Development entry point
 ├── wsgi.py               # WSGI entry point for production servers
 ├── requirements.txt      # Python dependencies
@@ -293,9 +318,17 @@ Edit `.env`:
 - Set a long random `SECRET_KEY` (at least 32 characters).
 - Set `DATABASE_URL` to the MySQL application database.
 - Optionally set `TEST_MYSQL_URL` for MySQL integration tests.
-- Set `APP_BASE_URL` to the public origin used in verification and reset
-  emails. Development defaults to `http://127.0.0.1:5000`; production must use
-  `https://`.
+- Set `APP_BASE_URL` to the public frontend URL used in verification,
+  password-reset, and notification email links. Development defaults to
+  `http://127.0.0.1:5000`; production must use `https://`. For the GitHub
+  Pages deployment use `https://vamsi023-ui.github.io/foodbridgeapp`.
+- Set `CORS_ALLOWED_ORIGINS` to exact frontend origins allowed to call the API
+  with credentials (comma-separated, no paths or wildcards). Production
+  defaults to `https://vamsi023-ui.github.io`; same-origin Flask requests are
+  always allowed. Do not use `*`.
+- Set the `<meta name="foodbridge-api-base" content="...">` value in
+  `index.html` to the deployed HTTPS backend origin when the frontend is served
+  from GitHub Pages. Leave it empty for Flask-served local development.
 - Leave `MAIL_SUPPRESS_SEND=1` for development. Messages are written to
   `instance/outbox` instead of being sent.
 - For real email, set `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, and the SMTP
@@ -371,22 +404,42 @@ Production requires a strong `SECRET_KEY` (at least 32 characters), a
 `https://`. Real email delivery also requires `SMTP_HOST` and valid SMTP
 settings unless `MAIL_SUPPRESS_SEND=1` is explicitly set for an isolated
 staging environment. The application refuses to start with placeholder
-secrets, a non-HTTPS base URL, an invalid SMTP port, or TLS and SSL enabled
-together.
+secrets, a non-HTTPS base URL, an invalid SMTP port, TLS and SSL enabled
+together, or a `CORS_ALLOWED_ORIGINS` entry that is not an exact `https://`
+origin (wildcards are rejected).
 
 Use a WSGI server with `wsgi.py`, which exposes both `app` and the conventional
 `application` callable. Terminate TLS at the proxy, keep `.env` private, and set
 `TRUST_PROXY_HEADERS=1` only when a trusted proxy overwrites
-`X-Forwarded-For`. Production cookies are marked `Secure`.
+`X-Forwarded-For` and reports the external HTTPS scheme.
 
-The free deployment target is **alwaysdata Free** (Python WSGI + MariaDB). The
-full owner runbook is [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), and the
+For the split deployment, the static frontend stays on GitHub Pages
+(`https://vamsi023-ui.github.io/foodbridgeapp/`) and the Flask API runs on a
+separate HTTPS origin (target: **alwaysdata Free**, Python WSGI + MariaDB):
+
+1. Set `APP_BASE_URL=https://vamsi023-ui.github.io/foodbridgeapp` so email links
+   open the frontend.
+2. Keep `CORS_ALLOWED_ORIGINS=https://vamsi023-ui.github.io` (the code default)
+   or the exact origin of the deployed frontend.
+3. Set `<meta name="foodbridge-api-base" content="https://<account>.alwaysdata.net">`
+   in `index.html` and publish the updated static files to GitHub Pages.
+4. Enable HTTPS on the backend. Production cookies are `HttpOnly`, `Secure`,
+   `SameSite=None`, and `Partitioned`, and `api.js` uses
+   `credentials: 'include'` so the session survives credentialed cross-origin
+   requests where the browser permits third-party cookies.
+
+Cross-origin sessions rely on third-party cookie support. Chromium-based
+browsers support partitioned cookies (`Partitioned`); Firefox and Safari may
+block third-party cookies by default, which would prevent login persistence
+from the GitHub Pages origin. Validate sign-in live in each target browser
+after deployment and see the caveat in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+The full owner runbook is [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), and the
 production environment template is
 `deploy/alwaysdata/env.production.example`. No hosting account or live
-deployment has been created. The schema uses the portable
-`utf8mb4_unicode_ci` collation so the same migrations run on MySQL 8 and
-MariaDB; the offline migration SQL and a from-scratch migration chain were
-verified locally.
+deployment has been created. The schema uses the portable `utf8mb4_unicode_ci`
+collation so the same migrations run on MySQL 8 and MariaDB; the offline
+migration SQL and a from-scratch migration chain were verified locally.
 
 ---
 
@@ -446,7 +499,11 @@ the request and the donation.
 
 ## 12. API Overview
 
-Base path: `/api/v1`
+Default base path: `/api/v1`. When the frontend is hosted statically on GitHub
+Pages, `api.js` resolves the API base from the
+`<meta name="foodbridge-api-base">` tag in `index.html` (or
+`window.FOODBRIDGE_CONFIG.apiBaseUrl`) and sends every request with
+`credentials: 'include'`.
 
 | Group | Endpoints | Access |
 |---|---|---|
@@ -459,6 +516,15 @@ Base path: `/api/v1`
 
 Unsafe methods require a CSRF token in the `X-CSRFToken` header. The frontend
 client fetches and caches the token and retries once if it expires.
+
+Cross-origin access is restricted to the exact origins in
+`CORS_ALLOWED_ORIGINS`. Preflight `OPTIONS` requests are answered only for an
+allowed `Origin` and the expected methods/headers; credentialed responses carry
+`Access-Control-Allow-Origin` for that exact origin and
+`Access-Control-Allow-Credentials: true`. Unsafe API requests from a foreign
+browser origin are rejected with `403 ORIGIN_NOT_ALLOWED`, including in
+production where Flask-WTF's same-origin `Referer` check is disabled in favor
+of the CSRF token plus this Origin check.
 
 Successful responses use `{"ok": true, ...}`. Errors use a consistent envelope
 with a code, message, status, and optional field errors.
@@ -529,8 +595,10 @@ upgrade, downgrade, and re-upgrade.
 - A volunteer phone number is visible to the linked account and administrators.
 - Public reads remain available without an account; every domain write requires
   sign-in.
-- Session cookies are `HttpOnly` and `SameSite=Lax`; production cookies are
-  `Secure`.
+- Session cookies are `HttpOnly` and `SameSite=Lax` in local development.
+  Production cookies are `HttpOnly`, `Secure`, `SameSite=None`, and
+  `Partitioned` so the GitHub Pages frontend can use a session on the separate
+  HTTPS API origin.
 - Passwords are stored only as Werkzeug scrypt hashes.
 - Verification and reset tokens are stored only as HMAC-SHA256 digests, are
   single-use, purpose-bound, and expire.
@@ -540,7 +608,9 @@ upgrade, downgrade, and re-upgrade.
 - Forgot-password and resend responses do not reveal whether an account
   exists or is already verified.
 - Login throttling stores keyed digests instead of raw email addresses.
-- CSRF tokens protect every unsafe method.
+- CSRF tokens protect every unsafe method; production also rejects unsafe API
+  requests whose browser `Origin` is neither same-origin nor in the exact CORS
+  allowlist.
 
 The legacy domain keys `foodbridge_donations_v1`,
 `foodbridge_requests_v1`, `foodbridge_volunteers_v1`, and
@@ -558,7 +628,7 @@ Run the full automated suite:
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-The suite contains **198 tests**. The normal run uses in-memory SQLite. When
+The suite contains **222 tests**. The normal run uses in-memory SQLite. When
 `TEST_MYSQL_URL` is configured, optional MySQL integration tests also run
 against a database whose name ends in `_test`.
 
@@ -584,6 +654,25 @@ Coverage includes:
   behavior
 - Fragment-link handling, `hashchange`/`popstate` routing, password confirmation,
   rate-limit copy, and the verified/unverified account state
+- Cross-origin deployment configuration: exact-origin CORS allow/deny,
+  preflight methods/headers, credentialed response headers on success and error
+  envelopes, unsafe-request `Origin` rejection, production `SameSite=None;
+  Secure; HttpOnly; Partitioned` cookies, `CORS_ALLOWED_ORIGINS` validation,
+  and cross-origin CSRF/login/register/logout behavior with HTTPS referrers
+- Frontend API base validation and error mapping (`API_NOT_CONFIGURED`,
+  `API_CONFIG_INVALID`, `API_NOT_FOUND`, `NETWORK_ERROR`), CSRF token rotation
+  and retry, `credentials: 'include'`, loading labels/spinners, and all five
+  languages for new account status strings; exercised by a Node.js VM harness
+  against the real `api.js` when Node is available
+- Account form retry behavior clears the previous form-level error before the
+  loading spinner starts; verified by a headless Edge cross-origin browser QA
+  pass (18/18 checks) covering seeded loads, missing fields, wrong credentials,
+  duplicate email, loading labels/spinners, registration, session restore, and
+  sign-out
+- Creator showcase: the required footer wording across every SPA view, the
+  dashboard About section, the five-language sign-in/registration credit, the
+  loader credit preserving the VS emblem and animations, and the README credit
+  for Sharon Rose, with no external personal links
 
 The Phase 5 baseline of **145 browser checks** covered the loader, public
 views, language persistence, account flows, validation, CRUD, NGO requests,
@@ -612,8 +701,17 @@ is `e9a1b7c3d5f2`.
 - Mozilla Firefox
 - Safari (modern versions)
 
+The frontend works both when Flask serves it locally and when it is hosted on
+GitHub Pages calling a separate HTTPS backend configured through
+`foodbridge-api-base`. GitHub Pages sign-in uses a cross-origin session cookie
+(`SameSite=None; Secure; Partitioned`). Chromium-based browsers support
+partitioned cookies; Firefox and Safari may block third-party cookies by
+default, which would prevent the session from persisting from the GitHub Pages
+origin. Verify live sign-in in each target browser after deployment.
+
 Use `http://localhost` or HTTPS for geolocation. Opening `index.html` directly
-as a `file://` URL is not supported because the application is served by Flask.
+as a `file://` URL is not supported because the application calls the API over
+HTTP(S).
 
 ---
 
@@ -640,6 +738,10 @@ as a `file://` URL is not supported because the application is served by Flask.
   small offsets; the map is a stylised local illustration.
 - **GPS depends on the browser** — permission may be denied or inaccurate; the
   app falls back to the city centre.
+- **Cross-origin deployment needs configuration** — the GitHub Pages frontend
+  requires `index.html`'s `foodbridge-api-base` to point at the deployed HTTPS
+  API; otherwise sign-in shows a clear configuration message. Firefox/Safari
+  third-party cookie blocking may also prevent cross-origin sessions.
 - **No image uploads yet** — category artwork is used until a cloud storage
   provider and credentials are approved for Phase 6 Stage 2.
 - **Email notifications are basic** — published donations, new requests,
@@ -665,5 +767,7 @@ as a `file://` URL is not supported because the application is served by Flask.
 ---
 
 ## 19. Acknowledgements
+
+FoodBridge was originally created and is led by **Sharon Rose** as Creator & Lead Developer. Her concept, design direction, and development shaped the platform into the community food-rescue project it is today.
 
 FoodBridge was built as a VTU community project to show how accessible web technology can support local food-rescue efforts. All names, donations, NGOs, and volunteers are fictional sample data.

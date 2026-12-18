@@ -457,7 +457,11 @@ class SessionTest(AuthTestCase):
 
     def test_production_cookie_settings_are_secure(self):
         self.assertTrue(ProductionConfig.SESSION_COOKIE_SECURE)
+        self.assertEqual(ProductionConfig.SESSION_COOKIE_SAMESITE, "None")
+        self.assertTrue(ProductionConfig.SESSION_COOKIE_PARTITIONED)
         self.assertTrue(ProductionConfig.REMEMBER_COOKIE_SECURE)
+        self.assertEqual(ProductionConfig.REMEMBER_COOKIE_SAMESITE, "None")
+        self.assertFalse(ProductionConfig.WTF_CSRF_SSL_STRICT)
         self.assertEqual(
             ProductionConfig.PERMANENT_SESSION_LIFETIME,
             timedelta(hours=8),

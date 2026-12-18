@@ -1,17 +1,38 @@
 # FoodBridge — Free Deployment Runbook
 
-**Target: alwaysdata Free · Python WSGI + MariaDB/MySQL**
+**Target: alwaysdata Free · Python WSGI + MariaDB · GitHub Pages static frontend**
 
 **Status: preparation complete, not deployed.** No hosting account, database,
 credential, domain, Git push, or remote deployment has been created. The owner
 must perform the account and credential steps below. This runbook is a plan,
 not evidence of a live site.
 
-The production configuration was exercised locally on 2026-12-07 against the
-disposable `foodbridge_test` database: **46/46 read-only smoke checks passed**,
-and the full automated suite passed **198/198**, including the MySQL tests. All
-five migrations also ran from an empty schema to revision `e9a1b7c3d5f2`, and
-the test database was restored to its verified baseline afterward.
+> **Deployment topology:** the existing static frontend (`index.html`,
+> `style.css`, `script.js`, `api.js`, `images/`) is already served by GitHub
+> Pages at `https://vamsi023-ui.github.io/foodbridgeapp/`. The Flask REST API is
+> deployed separately on alwaysdata at `https://<account>.alwaysdata.net`. The
+> browser calls the API across origins with credentialed requests, so:
+>
+> - `index.html` must set `<meta name="foodbridge-api-base" content="...">` to
+>   the deployed HTTPS API address;
+> - `CORS_ALLOWED_ORIGINS` must list the exact frontend origin
+>   (`https://vamsi023-ui.github.io`);
+> - `APP_BASE_URL` must be the GitHub Pages frontend URL so verification and
+>   reset email links open the site.
+>
+> Flask can still serve the frontend files at its own root for smoke checks and
+> local development; public users use the GitHub Pages URL.
+
+The cross-origin production configuration was exercised locally on 2026-12-18
+against the disposable `foodbridge_test` database: the full automated suite
+passed **222/222**, including the new CORS/preflight/Origin tests, production
+cookie-attribute tests, cross-origin register/login/session/logout tests, the
+Node-based `api.js` functional checks, and the MySQL integration tests. A
+headless Edge cross-origin browser pass also passed **18/18** checks. The
+earlier production-configuration read-only smoke test passed **46/46** on
+2026-12-07. All five migrations also ran from an empty schema to revision
+`e9a1b7c3d5f2`, and the test database was restored to its verified baseline
+afterward.
 
 The schema was made MariaDB-portable for this host. Every table now declares
 `utf8mb4_unicode_ci`; the previous MySQL 8-only `utf8mb4_0900_ai_ci` collation
@@ -109,7 +130,32 @@ Do these in order. Do not send passwords, SMTP keys, or card details in chat.
    - The password is entered at a hidden prompt and is never passed as a
      command-line argument or written to this repository.
 
-6. **Approve the deployment**
+6. **Connect the GitHub Pages frontend to the live API (after backend HTTPS works)**
+   - GitHub Pages already serves the static frontend from the `main` branch at
+     `https://vamsi023-ui.github.io/foodbridgeapp/`.
+   - In `index.html`, set the API meta tag to the deployed backend HTTPS URL:
+     `<meta name="foodbridge-api-base" content="https://[account].alwaysdata.net">`
+     (or include `/api/v1`; both are accepted). This value is public
+     configuration, not a secret, and replaces the empty placeholder.
+   - Publishing that change means committing and pushing to GitHub Pages. Do
+     this only with the owner's explicit permission. Until then the live Pages
+     site shows a clear "backend address is not configured" message instead of
+     a misleading 404.
+   - If the frontend origin ever changes, update both this meta tag and
+     `CORS_ALLOWED_ORIGINS` on the backend.
+
+7. **Plan for third-party cookie behavior**
+   - GitHub Pages and alwaysdata are different sites. Production session
+     cookies are set with `SameSite=None; Secure; Partitioned`, and Chromium
+     browsers support partitioned cross-site cookies.
+   - Firefox or Safari privacy settings that block third-party cookies may
+     prevent a GitHub Pages page from keeping an API session. The owner must
+     validate live login in the target browsers before inviting users. If a
+     target browser blocks it, the owner would need to choose a same-site
+     hosting arrangement (for example a later custom-domain/reverse-proxy
+     design) before launch.
+
+8. **Approve the deployment**
    - A fresh encrypted backup is required immediately before deployment.
    - Do not upload, migrate, or enable the public site until the owner gives
      explicit deployment permission.
@@ -230,10 +276,23 @@ Use the encoded value in the connection URL. The URL shape is:
 mysql+pymysql://[db-user]:[encoded-password]@mysql-[account].alwaysdata.net:3306/[full-database-name]?charset=utf8mb4
 ```
 
-Set `APP_BASE_URL=https://[account].alwaysdata.net` with no trailing slash.
+Set `APP_BASE_URL=https://vamsi023-ui.github.io/foodbridgeapp` (no trailing
+slash). Email links open the GitHub Pages frontend, so this must be the
+frontend URL, not the alwaysdata host. Keep
+`CORS_ALLOWED_ORIGINS=https://vamsi023-ui.github.io`: exact origins only, no
+path and never `*`. Production rejects malformed or non-HTTPS entries at
+startup and defaults to `https://vamsi023-ui.github.io` if the variable is
+omitted.
+
 Keep `TRUST_PROXY_HEADERS=1`: alwaysdata's reverse proxy overwrites
 `X-Forwarded-For` and `X-Real-IP`, so this is both safe and necessary for
-per-IP throttling.
+per-IP throttling, and it lets the API recognize its own HTTPS origin behind
+the proxy during Origin checks.
+
+The API's public address (`https://[account].alwaysdata.net`) is not an
+environment variable. After the backend is live, publish it in the GitHub
+Pages `index.html` meta tag as described in sections 2 and 9. Do not put the
+API address in `.env`.
 
 Check that no value still begins with a placeholder:
 
@@ -345,6 +404,14 @@ uWSGI-based hosts. The real secrets live in `.env`, not in the site panel. Do
 not add database or SMTP passwords to the site's environment fields unless the
 owner prefers that over `.env`; keep one source of truth.
 
+This alwaysdata site is the **API host**, not the user-facing frontend. The
+public frontend remains on GitHub Pages. Flask still serves the project's
+static files at `/` so the checks below and local development keep working,
+but verification and reset links use
+`APP_BASE_URL=https://vamsi023-ui.github.io/foodbridgeapp`. Enable Let's
+Encrypt and HTTPS because production cookies are `Secure` and cross-origin
+requests only work from the HTTPS Pages origin to this HTTPS API.
+
 Save and restart the site. If it returns `502` or `500`, inspect:
 
 ```text
@@ -389,15 +456,73 @@ Expected:
 - CSS, JavaScript, API client, and category images load.
 - Public donations, requests, NGOs, and volunteers load without contact
   numbers or phone numbers.
-- `/api/v1/auth/csrf` returns a token.
-- Browser developer tools show the session cookie as `Secure`, `HttpOnly`, and
-  `SameSite=Lax`.
+- `/api/v1/auth/csrf` returns a token and sets the session cookie with
+  `Secure`, `HttpOnly`, `SameSite=None`, and `Partitioned`.
 - `http://` redirects to `https://`.
 - No debug traceback or stack trace is shown.
 
-Sign in as the steward account created in step 7. Do not run the 145-check
-browser suite against production: it mutates data and expects seeded IDs. Use
-the local `foodbridge_test` database for destructive QA.
+Check the cross-origin contract on the live API:
+
+```bash
+curl -i -H "Origin: https://vamsi023-ui.github.io" \
+  https://[account].alwaysdata.net/api/v1/auth/csrf
+```
+
+Expect `200`, `Access-Control-Allow-Origin: https://vamsi023-ui.github.io`,
+`Access-Control-Allow-Credentials: true`, `Vary` including `Origin`, and the
+`Set-Cookie` attributes listed above. Preflight:
+
+```bash
+curl -i -X OPTIONS \
+  -H "Origin: https://vamsi023-ui.github.io" \
+  -H "Access-Control-Request-Method: POST" \
+  -H "Access-Control-Request-Headers: content-type, x-csrftoken" \
+  https://[account].alwaysdata.net/api/v1/auth/login
+```
+
+Expect `204` with `Access-Control-Allow-Origin`, `Access-Control-Allow-Credentials: true`,
+`Access-Control-Allow-Methods` including `POST`, `Access-Control-Allow-Headers`
+including `X-CSRFToken`, and `Access-Control-Max-Age: 600`. An unknown origin
+must be rejected:
+
+```bash
+curl -i -X OPTIONS \
+  -H "Origin: https://evil.example" \
+  -H "Access-Control-Request-Method: POST" \
+  https://[account].alwaysdata.net/api/v1/auth/login
+```
+
+Expect `403` with JSON error code `ORIGIN_NOT_ALLOWED` and no
+`Access-Control-Allow-Origin` header in the response.
+
+Do not run the 145-check browser suite against production: it mutates data and
+expects seeded IDs. Use the local `foodbridge_test` database for destructive QA.
+
+### Connect and verify the GitHub Pages frontend
+
+1. In the repository's `index.html`, set
+   `<meta name="foodbridge-api-base" content="https://[account].alwaysdata.net">`
+   (or `https://[account].alwaysdata.net/api/v1`). Leave the rest of the
+   vintage page, two script tags, VS loader, language selector, and Sharon
+   Rose certificate untouched.
+2. Commit and push that change to the branch GitHub Pages serves, **only with
+   the owner's permission**.
+3. Open `https://vamsi023-ui.github.io/foodbridgeapp/` in Chrome or Edge.
+   Confirm API requests in developer tools go to
+   `https://[account].alwaysdata.net/api/v1/...` and there are no `404`
+   responses pointing at `vamsi023-ui.github.io`.
+4. Register a test account, sign in (or use the steward account created in
+   step 7), reload the page, and confirm `/auth/me` keeps the session. Sign out
+   and confirm the session is cleared.
+5. Check that the submit buttons show their loading spinner/label while busy
+   and that wrong credentials, duplicate email, missing fields, and offline
+   API calls show readable messages instead of a blank error.
+6. Confirm the API session cookie is `Secure`, `HttpOnly`, `SameSite=None`, and
+   `Partitioned` for the alwaysdata site.
+7. Repeat live sign-in in Firefox and Safari. If the browser blocks
+   third-party cookies, the session will not persist from GitHub Pages; do not
+   invite public users until the owner approves a same-site hosting change. Do
+   not weaken the cookie attributes to work around browser settings.
 
 ---
 
@@ -417,8 +542,10 @@ Only after the read-only smoke test passes:
    - `SMTP_USE_SSL=0`
 3. Restart the alwaysdata site so the new environment is loaded.
 4. Use **Forgot password** for the steward account and confirm the message
-   arrives. The link must use `https://[account].alwaysdata.net/#reset=...`
-   with the token in the fragment.
+   arrives. The link must use
+   `https://vamsi023-ui.github.io/foodbridgeapp/#reset=...` with the token in
+   the fragment (verification and resend links use the same
+   `APP_BASE_URL` frontend base).
 5. Check the spam folder and the alwaysdata/Brevo logs if delivery fails.
 6. Do not invite public users until this test passes.
 
@@ -437,9 +564,23 @@ paused while keeping verification and reset messages.
 - **Account security:** enable alwaysdata two-factor authentication and use a
   unique password.
 - **HTTPS:** keep Let's Encrypt and the HTTP-to-HTTPS redirect enabled.
-  Production cookies are already `Secure`.
+  Production cookies are `Secure`, `HttpOnly`, `SameSite=None`, and
+  `Partitioned`.
+- **CORS and Origin checks:** keep `CORS_ALLOWED_ORIGINS` limited to the exact
+  GitHub Pages origin (`https://vamsi023-ui.github.io`), never `*` and never a
+  URL with a path. Production refuses to start with malformed or non-HTTPS
+  origins. Unsafe API requests must pass both the CSRF token check and the
+  exact-origin check (`403 ORIGIN_NOT_ALLOWED` otherwise). If the frontend
+  origin changes, update `CORS_ALLOWED_ORIGINS` and the
+  `foodbridge-api-base` meta tag together.
+- **Cross-site cookies:** GitHub Pages and alwaysdata are different sites, so
+  login persistence depends on browser third-party cookie support. Chromium
+  supports partitioned cookies; Firefox/Safari privacy modes may block them.
+  Validate live login after every release.
 - **Proxy headers:** keep `TRUST_PROXY_HEADERS=1`; alwaysdata removes incoming
-  `X-Forwarded-For`/`X-Real-IP` values and writes the real client address.
+  `X-Forwarded-For`/`X-Real-IP` values and writes the real client address, and
+  the API uses the trusted forwarded HTTPS scheme when comparing same-origin
+  requests behind the proxy.
 - **Media:** `MEDIA_ALLOW_LOCAL=1` is a temporary constrained-host opt-in. The
   food-photo upload UI is not enabled. Move to Cloudflare R2 before enabling
   uploads, and keep the 256 MB media quota conservative on the 1 GB disk.
@@ -474,6 +615,8 @@ paused while keeping verification and reset messages.
 ## 12. Cost and approval boundaries
 
 - alwaysdata Free: **€0/month**, with a one-time $0 card validation.
+- GitHub Pages: **€0/month** for the public static frontend on the existing
+  `vamsi023-ui.github.io` site.
 - Brevo Free: **€0**, 300 emails/day.
 - No domain, custom domain, paid plan, or subscription is purchased.
 - The free plan is non-commercial. If FoodBridge becomes a commercial service,
@@ -487,18 +630,22 @@ paused while keeping verification and reset messages.
 
 | Check | Result |
 |---|---|
-| Full automated suite, including MySQL | **198/198 passed** |
-| Production-configuration smoke test on `foodbridge_test` | **46/46 passed** |
+| Full automated suite, including MySQL (2026-12-18) | **222/222 passed** |
+| Local split-origin browser QA in headless Edge (static frontend on one local port, Flask API on another) | **18/18 passed** (cross-origin seeded load, CORS/CSRF/cookies, missing fields, wrong credentials, duplicate email, loading labels/spinners, registration, reload session restore, sign-out) |
+| Cross-origin CORS, preflight, Origin rejection, production cookie attributes, cross-origin register/login/session/logout | **Passed** (12 backend tests; HTTPS `Referer` from GitHub Pages simulated) |
+| `api.js` real-code function checks via Node.js VM | **Passed** (API base validation, `API_NOT_CONFIGURED`/`API_CONFIG_INVALID`/`API_NOT_FOUND`/`NETWORK_ERROR`, credentials include, CSRF rotation/retry) |
+| Frontend contracts | **Passed** (meta tag, loading labels/spinners, five-language account strings, two script tags, loader, certificate) |
+| Production-configuration smoke test on `foodbridge_test` (2026-12-07) | **46/46 passed**; repeat live after deployment |
 | Migration chain from an empty schema | All five revisions applied; revision `e9a1b7c3d5f2` |
 | Application table collation after migration | `utf8mb4_unicode_ci` on all eight tables |
 | MariaDB DDL and offline migration SQL | Compiled cleanly for a MariaDB connection |
 | Linux CPython 3.14 runtime dependencies | All wheels resolved for `manylinux2014_x86_64` |
 | WSGI `app` and `application` aliases | Verified |
-| Production HTTPS base URL, secure cookies, proxy headers | Verified |
+| Production HTTPS base URL, secure cross-site cookies, CORS allowlist, proxy headers | Verified locally against `foodbridge_test` |
 | Public reads and static assets under production config | Verified |
 | MySQL charset, migration head, baseline counts | Verified |
-| Test database restored after each run | Revision `e9a1b7c3d5f2`, exact baseline |
-| Application logic changes | None; only the WSGI alias and portable collation changed |
+| Test database restored after each run | Revision `e9a1b7c3d5f2`; exact baseline counts and checksums restored (2026-12-18) |
+| Development `foodbridge` database | Untouched by this test run |
 
 A live MariaDB server was not available on this Windows machine: the portable
 MariaDB server binary is blocked by the local Application Control policy. The
@@ -507,8 +654,14 @@ MariaDB-specific DDL and offline migration SQL were compiled for the MariaDB
 dialect. The first `db upgrade` on alwaysdata is the final live MariaDB check
 and is part of the deployment smoke test.
 
+The local split-origin browser QA used temporary in-memory SQLite data and
+temporary ports; it did not write to `foodbridge_test` or `foodbridge`.
+
 The production smoke test was read-only. It did not create an account, send
-email, seed data, or touch the development `foodbridge` database.
+email, seed data, or touch the development `foodbridge` database. The
+cross-origin automated tests ran against in-memory SQLite and verified the
+credentialed CORS/cookie/CSRF behavior without needing a live hosting account;
+the live Pages-to-API check still belongs to the post-deployment smoke test.
 
 ---
 
@@ -519,7 +672,11 @@ email, seed data, or touch the development `foodbridge` database.
 - [ ] Owner creates the SSH/SFTP user and preferably an SSH key.
 - [ ] Owner creates a Brevo account, verifies a sender, and creates an SMTP key.
 - [ ] Owner chooses the steward email address.
+- [ ] Owner approves setting and publishing the `foodbridge-api-base` meta tag
+      in `index.html` to the live HTTPS backend URL.
 - [ ] Fresh encrypted backup immediately before deployment.
 - [ ] Owner gives explicit permission to upload, migrate, and enable the site.
-- [ ] After deployment: run the smoke test, enable Brevo, and record the live
-      verification in `docs/PHASE6.md`.
+- [ ] After deployment: run the smoke test (including CORS/preflight checks),
+      enable Brevo, verify registration/login/verification/reset from GitHub
+      Pages in Chrome/Edge and test Firefox/Safari cookie behavior, and record
+      the live verification in `docs/PHASE6.md`.

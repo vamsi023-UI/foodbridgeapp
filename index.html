@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f4ecdc" />
   <meta name="description" content="FoodBridge — a VTU community project connecting food donors, NGOs and volunteers to reduce food waste." />
+  <!--
+    Deployed Flask backend API base for the static GitHub Pages frontend, for
+    example https://<account>.alwaysdata.net/api/v1. Leave empty when Flask
+    serves this page directly (local development falls back to /api/v1).
+  -->
+  <meta name="foodbridge-api-base" content="" />
   <title>Dashboard · FoodBridge</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%233e3627'/%3E%3Cpath d='M16 24c0-5 3-10 8-12-1 7-4 10-8 12Zm0 0c0-4-3-8-7-10 1 6 3 9 7 10Z' fill='%23cdb88a'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="style.css" />
@@ -65,6 +71,11 @@
           <span class="fb-loader__rule" aria-hidden="true"></span>
           <span>Connecting Food. Sharing Hope.</span>
           <span class="fb-loader__rule" aria-hidden="true"></span>
+        </p>
+        <p class="fb-loader__credit">
+          <span class="fb-loader__credit-rule" aria-hidden="true"></span>
+          <span>Created &amp; Developed by <strong>Sharon Rose</strong></span>
+          <span class="fb-loader__credit-rule" aria-hidden="true"></span>
         </p>
       </div>
 
@@ -352,6 +363,26 @@
                 <span><strong>Track Donations</strong><small>Follow every pickup to its table</small></span>
                 <svg class="quick-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </button>
+            </div>
+          </section>
+
+          <section class="panel about-panel" id="about" aria-labelledby="about-heading">
+            <div class="about-crest" aria-hidden="true">
+              <span>FoodBridge</span>
+              <strong>SR</strong>
+              <span>Est. 2026</span>
+            </div>
+            <div class="about-copy">
+              <span class="eyebrow">About the creator</span>
+              <h2 id="about-heading">Meet Sharon Rose</h2>
+              <p class="about-role">Creator &amp; Lead Developer</p>
+              <p>FoodBridge began with a simple belief: good food should find a second table before it goes to waste. Sharon Rose created and leads the project, bringing donors, NGOs, and volunteers together in one thoughtful community platform.</p>
+              <p class="about-note">From the vintage-inspired interface to the rescue workflow, every detail is shaped to turn everyday surplus into shared meals and lasting kindness.</p>
+              <div class="about-signature">
+                <span class="about-signature__rule" aria-hidden="true"></span>
+                <strong>Sharon Rose</strong>
+                <small>Creator &amp; Lead Developer</small>
+              </div>
             </div>
           </section>
         </section>
@@ -819,8 +850,8 @@
       </main>
 
       <footer class="app-footer">
-        <span>FoodBridge · a VTU Community Project</span>
-        <span>Every meal finds a home. Every kindness is remembered.</span>
+        <p class="app-footer__credit">© 2026 FoodBridge <span class="app-footer__pipe" aria-hidden="true">|</span> Created &amp; Developed by <strong>Sharon Rose</strong></p>
+        <p class="app-footer__motto">Every meal finds a home. Every kindness is remembered.</p>
       </footer>
     </div>
   </div>
